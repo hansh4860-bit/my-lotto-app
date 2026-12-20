@@ -3,112 +3,305 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 분석 & 생성기 V2.2</title>
+  <title>AI 로또 전략 대시보드 V3.0</title>
   <style>
     :root {
       --primary: #A50034;
-      --bg: #f5f6f8;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --text: #1e293b;
+      --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
       --ok: #16a34a;
       --wait: #2563eb;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
-    .container { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
-    header { background: var(--card); padding: 16px 20px; border-radius: 12px; border-left: 5px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    header h1 { margin: 0 0 6px; font-size: 1.25rem; }
-    header p { margin: 0; font-size: 0.85rem; color: var(--muted); }
-    .card { background: var(--card); padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    .card h2 { margin: 0 0 10px; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .app-wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 14px; }
+
+    /* 히어로 배너 */
+    .hero {
+      background: linear-gradient(135deg, #A50034 0%, #6b0022 60%, #1e293b 100%);
+      color: #fff; border-radius: 16px; padding: 18px 22px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      box-shadow: 0 8px 20px rgba(165, 0, 52, 0.22); overflow: hidden;
+    }
+    .hero-left { display: grid; gap: 6px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+      background: rgba(255,255,255,0.16); padding: 4px 10px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 600;
+    }
+    .hero h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.02em; }
+    .hero p { margin: 0; font-size: 0.84rem; color: rgba(255,255,255,0.86); }
+    .hero-svg { width: 112px; height: 84px; flex-shrink: 0; }
+
+    /* 상단 KPI 요약 바 */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .kpi-card {
+      background: var(--card); border-radius: 12px; padding: 12px 14px;
+      border-left: 4px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .kpi-card.blue { border-left-color: #2563eb; }
+    .kpi-card.green { border-left-color: #16a34a; }
+    .kpi-card.slate { border-left-color: #334155; }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.12rem; font-weight: 800; margin-top: 4px; color: var(--text); }
+    .kpi-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    /* 메인 2단 대시보드 (폴드7 펼침 / PC 최적화) */
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 820px) {
+      .main-grid { grid-template-columns: 1.18fr 0.82fr; align-items: start; }
+    }
+    .col { display: grid; gap: 14px; }
+
+    .card {
+      background: var(--card); border-radius: 14px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); border: 1px solid var(--border);
+    }
+    .card-title {
+      margin: 0 0 12px; font-size: 1rem; font-weight: 800;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+
+    /* 버튼 & 컨트롤 */
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button, label.btn {
-      background: var(--primary); color: #fff; border: none; border-radius: 8px;
-      padding: 10px 13px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+      background: var(--primary); color: #fff; border: none; border-radius: 10px;
+      padding: 10px 14px; font-size: 0.88rem; font-weight: 700; cursor: pointer;
     }
-    label.btn.secondary, button.secondary { background: #334155; }
-    button.outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    button:active { transform: scale(0.97); }
+    button.secondary, label.btn.secondary { background: #334155; }
+    button.outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
     button.danger { background: #dc2626; }
-    button.sm { padding: 6px 10px; font-size: 0.78rem; }
+    button.sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
     input[type="file"] { display: none; }
     input[type="number"] {
-      width: 90px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem;
+      width: 88px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.86rem; font-weight: 700;
     }
-    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
-    .game-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; }
-    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: 0.92rem; gap: 8px; flex-wrap: wrap; }
-    .balls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+
+    /* 3D 입체 광택 로또 볼 */
+    .balls { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
     .ball {
-      width: 34px; height: 34px; border-radius: 50%; display: inline-flex;
-      align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 0.9rem;
+      width: 38px; height: 38px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 800; color: #fff;
+      font-size: 0.96rem; text-shadow: 0 1px 2px rgba(0,0,0,0.28);
+      box-shadow: inset -4px -5px 8px rgba(0,0,0,0.22), inset 3px 4px 7px rgba(255,255,255,0.42), 0 3px 6px rgba(0,0,0,0.14);
     }
-    .ball.sm { width: 28px; height: 28px; font-size: 0.78rem; }
-    .ball.hit { outline: 3px solid #16a34a; outline-offset: 1px; }
-    .ball.bonus-hit { outline: 3px solid #f59e0b; outline-offset: 1px; }
-    .ball.dim { opacity: 0.38; }
-    .b-yellow { background: #eab308; }
-    .b-blue { background: #3b82f6; }
-    .b-red { background: #ef4444; }
-    .b-gray { background: #64748b; }
-    .b-green { background: #22c55e; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; font-size: 0.78rem; background: #f8fafc; padding: 8px; border-radius: 8px; }
-    .log { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
-    .omr-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; max-width: 210px; margin-top: 8px; }
-    .omr-cell {
-      text-align: center; font-size: 0.68rem; padding: 3px 0; border: 1px solid #cbd5e1;
-      border-radius: 4px; color: #64748b;
-    }
-    .omr-cell.active { background: #1e293b; color: #fff; border-color: #1e293b; font-weight: 700; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; background: #fef2f2; color: var(--primary); font-weight: 700; }
-    .badge.wait { background: #eff6ff; color: var(--wait); }
+    .ball.sm { width: 29px; height: 29px; font-size: 0.78rem; }
+    .ball.hit { outline: 3px solid #16a34a; outline-offset: 2px; }
+    .ball.bonus-hit { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    .ball.dim { opacity: 0.32; }
+    .b-yellow { background: radial-gradient(circle at 30% 30%, #fde047, #eab308 65%, #a16207); }
+    .b-blue   { background: radial-gradient(circle at 30% 30%, #93c5fd, #3b82f6 65%, #1d4ed8); }
+    .b-red    { background: radial-gradient(circle at 30% 30%, #fca5a5, #ef4444 65%, #b91c1c); }
+    .b-gray   { background: radial-gradient(circle at 30% 30%, #cbd5e1, #64748b 65%, #334155); }
+    .b-green  { background: radial-gradient(circle at 30% 30%, #86efac, #22c55e 65%, #15803d); }
+
+    /* 추출 결과 카드 */
+    .game-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px; background: #fafbfc; }
+    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 5px; font-size: 0.75rem; background: #fff; border: 1px solid var(--border); padding: 7px; border-radius: 8px; margin-top: 8px; }
+    .log { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: #fef2f2; color: var(--primary); }
     .badge.win { background: #f0fdf4; color: var(--ok); }
+    .badge.wait { background: #eff6ff; color: var(--wait); }
     .badge.lose { background: #f1f5f9; color: #64748b; }
-    .summary-bar { display: flex; flex-wrap: wrap; gap: 10px; background: #f8fafc; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
-    .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-top: 1px dashed var(--border); }
+
+    /* 1~45 고정수/제외수 터치 그리드 */
+    .picker-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 8px; }
+    .pick-btn {
+      padding: 7px 0; border-radius: 7px; border: 1px solid #cbd5e1;
+      background: #fff; color: #334155; font-size: 0.8rem; font-weight: 700;
+      text-align: center; cursor: pointer; user-select: none;
+    }
+    .pick-btn.fixed { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+    .pick-btn.excluded { background: #dc2626; color: #fff; border-color: #b91c1c; text-decoration: line-through; }
+    .picker-legend { display: flex; gap: 10px; font-size: 0.76rem; color: var(--muted); align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+
+    /* 구간별 출현 빈도 바 차트 */
+    .chart-bars { display: grid; gap: 7px; margin-top: 6px; }
+    .bar-row { display: grid; grid-template-columns: 56px 1fr 48px; gap: 8px; align-items: center; font-size: 0.78rem; }
+    .bar-track { height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+
+    /* OMR 용지 뷰어 */
+    .omr-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; max-width: 224px; margin-top: 8px; }
+    .omr-cell { text-align: center; font-size: 0.68rem; padding: 3px 0; border: 1px solid #cbd5e1; border-radius: 4px; color: #64748b; background: #fff; }
+    .omr-cell.active { background: #0f172a; color: #fff; border-color: #0f172a; font-weight: 800; }
+
+    .hot-cold { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .hc-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .hc-title { font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+
+    .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 0; border-top: 1px dashed var(--border); }
     .purchase-row:first-of-type { border-top: none; }
-    .empty-msg { margin: 0; color: var(--muted); font-size: 0.88rem; }
+    .summary-bar { display: flex; flex-wrap: wrap; gap: 10px; background: #f8fafc; padding: 9px 12px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 8px; }
+    .empty-msg { margin: 0; color: var(--muted); font-size: 0.86rem; }
+
+    /* 하단 구매 배너 */
+    .buy-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #A50034 100%);
+      color: #fff; border-radius: 16px; padding: 18px 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    }
+    .buy-link-primary {
+      background: #eab308; color: #0f172a; text-decoration: none; font-weight: 800; font-size: 0.86rem;
+      padding: 11px 16px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .buy-link-secondary {
+      background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+      text-decoration: none; font-weight: 700; font-size: 0.86rem;
+      padding: 11px 16px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>🎱 AI 로또 분석 & 생성기 V2.2</h1>
-      <p>총합(100~170)·AC값·동끝수·멸구간 + 생일 편중 회피 + 구매 내역 저장 & 자동 등수 채점</p>
+  <div class="app-wrap">
+    <!-- 1. 히어로 배너 -->
+    <header class="hero">
+      <div class="hero-left">
+        <span class="hero-badge">⚡ 실시간 자동 동기화 대시보드 V3.0</span>
+        <h1>🎱 AI 로또 전략 센터</h1>
+        <p>역대 전 회차 자동 대조 · 고정수/제외수 터치 지정 · 구간 빈도 시각화 · 자동 등수 채점</p>
+      </div>
+      <svg class="hero-svg" viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="g1" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#ca8a04"/></radialGradient>
+          <radialGradient id="g2" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#93c5fd"/><stop offset="100%" stop-color="#1d4ed8"/></radialGradient>
+          <radialGradient id="g3" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#15803d"/></radialGradient>
+        </defs>
+        <circle cx="30" cy="56" r="22" fill="url(#g1)"/>
+        <text x="30" y="62" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">07</text>
+        <circle cx="66" cy="30" r="24" fill="url(#g2)"/>
+        <text x="66" y="37" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">21</text>
+        <circle cx="92" cy="60" r="20" fill="url(#g3)"/>
+        <text x="92" y="66" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">45</text>
+      </svg>
     </header>
 
-    <div class="card">
-      <div class="controls">
-        <label class="btn secondary" for="jsonUpload">📂 JSON 수동 업로드</label>
-        <input type="file" id="jsonUpload" accept=".json" />
-        <button id="generateBtn">🚀 5게임 추출</button>
-        <button id="savePurchaseBtn" class="outline">💾 구매 내역 저장</button>
-        <button id="copyBtn" class="secondary">📋 전체 복사</button>
-        <label style="font-size:0.84rem;"><input type="checkbox" id="showOmr" /> OMR</label>
+    <!-- 2. 상단 KPI 요약 바 -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">누적 동기화 회차</div>
+        <div class="kpi-value" id="kpiTotal">로딩 중...</div>
+        <div class="kpi-sub">1~최신 회차 자동 대조</div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; font-size:0.84rem;">
-        <span>저장 대상 회차:</span>
-        <input type="number" id="targetRound" min="1" placeholder="자동" />
-        <span style="color:var(--muted);">(추첨 후 자동 채점됩니다)</span>
+      <div class="kpi-card blue">
+        <div class="kpi-label">최신 추첨 결과</div>
+        <div class="kpi-value" id="kpiLatestRound">-</div>
+        <div class="kpi-sub" id="kpiLatestNums">-</div>
       </div>
-      <div id="status" class="status">⏳ 최신 데이터 자동 불러오는 중...</div>
+      <div class="kpi-card green">
+        <div class="kpi-label">필터 기준 (완화)</div>
+        <div class="kpi-value">총합 100~170</div>
+        <div class="kpi-sub">AC 7~10 · 3연번 제외</div>
+      </div>
+      <div class="kpi-card slate">
+        <div class="kpi-label">내 누적 구매 / 대기</div>
+        <div class="kpi-value" id="kpiMyStats">0게임 / 0대기</div>
+        <div class="kpi-sub">브라우저 자동 저장</div>
+      </div>
+    </section>
+
+    <!-- 3. 메인 2단 대시보드 -->
+    <div class="main-grid">
+      <!-- 왼쪽 열: 전략 추출 & 결과 -->
+      <div class="col">
+        <div class="card">
+          <h2 class="card-title">
+            <span>🚀 전략 조합 생성기</span>
+            <label style="font-size:0.8rem; font-weight:600; color:var(--muted);">
+              <input type="checkbox" id="showOmr" checked /> OMR 용지 표시
+            </label>
+          </h2>
+          <div class="controls">
+            <button id="generateBtn">🚀 5게임 전략 추출하기</button>
+            <button id="savePurchaseBtn" class="outline">💾 구매 내역 저장</button>
+            <button id="copyBtn" class="secondary">📋 전체 복사</button>
+            <label class="btn secondary" for="jsonUpload">📂 JSON 업로드</label>
+            <input type="file" id="jsonUpload" accept=".json" />
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; font-size:0.82rem;">
+            <span>저장 대상 회차:</span>
+            <input type="number" id="targetRound" min="1" placeholder="자동" />
+            <span id="status" style="color:var(--muted);">⏳ 데이터 동기화 확인 중...</span>
+          </div>
+          <div id="results" style="margin-top:10px;">
+            <p class="empty-msg">상단의 <strong>[🚀 5게임 전략 추출하기]</strong>를 누르면 3D 입체 볼과 검증 지표, OMR 마킹 용지가 표시됩니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오른쪽 열: 고정수/제외수 그리드 + 출현 통계 + 구매 내역 -->
+      <div class="col">
+        <div class="card">
+          <h2 class="card-title">
+            <span>🎯 고정수 · 제외수 원터치 지정</span>
+            <button id="resetPickerBtn" class="outline sm">초기화</button>
+          </h2>
+          <div class="picker-legend">
+            <span>터치 1회: <strong style="color:#2563eb;">고정수(최대 4)</strong></span>
+            <span>터치 2회: <strong style="color:#dc2626;">제외수</strong></span>
+            <span>터치 3회: 해제</span>
+          </div>
+          <div id="pickerGrid" class="picker-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title"><span>📊 역대 번호대별 출현 비중 & 핫/콜드</span></h2>
+          <div id="sectionChart" class="chart-bars"></div>
+          <div class="hot-cold">
+            <div class="hc-box">
+              <div class="hc-title">🔥 최다 출현 TOP 5</div>
+              <div id="hotBalls" class="balls"></div>
+            </div>
+            <div class="hc-box">
+              <div class="hc-title">❄️ 최소 출현 TOP 5</div>
+              <div id="coldBalls" class="balls"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>🧾 내 구매 내역 & 자동 채점</span>
+            <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
+          </h2>
+          <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
+          <div id="purchaseList">
+            <p class="empty-msg">저장된 구매 내역이 없습니다.</p>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div id="results" class="card">
-      <p class="empty-msg">상단의 <strong>[🚀 5게임 추출]</strong> 버튼을 눌러 조합을 생성하세요.</p>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>🧾 내 구매 내역 & 자동 채점</span>
-        <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
-      </h2>
-      <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
-      <div id="purchaseList">
-        <p class="empty-msg">저장된 구매 내역이 없습니다. 위에서 5게임을 추출한 뒤 <strong>[💾 구매 내역 저장]</strong>을 눌러보세요.</p>
+    <!-- 4. 하단 온라인 구매 & 판매점 찾기 배너 -->
+    <section class="buy-banner">
+      <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:240px;">
+        <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+          <rect x="6" y="14" width="52" height="36" rx="8" fill="#ffffff" fill-opacity="0.14" stroke="#fde047" stroke-width="2.5"/>
+          <circle cx="22" cy="32" r="7" fill="#eab308"/>
+          <circle cx="36" cy="32" r="7" fill="#3b82f6"/>
+          <circle cx="48" cy="32" r="5" fill="#22c55e"/>
+          <path d="M10 22H54" stroke="#fff" stroke-opacity="0.3" stroke-dasharray="3 3"/>
+        </svg>
+        <div>
+          <div style="font-size:1.05rem; font-weight:800; margin-bottom:4px;">🎫 로또 6/45 바로 구매하기</div>
+          <div style="font-size:0.78rem; color:rgba(255,255,255,0.82); line-height:1.4;">
+            온라인 1회차 최대 5,000원(5게임) · 토요일 20:00 마감<br/>
+            ※ 모바일 접속 시 브라우저 <strong>[데스크톱 사이트]</strong> 모드를 켜면 구매가 수월합니다.
+          </div>
+        </div>
       </div>
-    </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <a href="https://www.dhlottery.co.kr/" target="_blank" rel="noopener noreferrer" class="buy-link-primary">🌐 동행복권 공식 홈</a>
+        <a href="https://map.naver.com/p/search/%EB%A1%9C%EB%98%90%ED%8C%90%EB%A7%A4%EC%A0%90" target="_blank" rel="noopener noreferrer" class="buy-link-secondary">📍 근처 판매점 찾기</a>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -116,41 +309,108 @@
     let historyData = [];
     let historyMap = new Map();
     let lastGames = [];
+    let fixedSet = new Set();
+    let excludedSet = new Set();
 
-    function updateHistoryMap() {
+    function ballColor(n) {
+      if (n <= 10) return "b-yellow";
+      if (n <= 20) return "b-blue";
+      if (n <= 30) return "b-red";
+      if (n <= 40) return "b-gray";
+      return "b-green";
+    }
+
+    function initPicker() {
+      const grid = document.getElementById("pickerGrid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= 45; i++) {
+        const btn = document.createElement("div");
+        btn.className = "pick-btn";
+        btn.textContent = i;
+        btn.addEventListener("click", () => {
+          if (!fixedSet.has(i) && !excludedSet.has(i)) {
+            if (fixedSet.size >= 4) return alert("고정수는 최대 4개까지 선택할 수 있습니다.");
+            fixedSet.add(i);
+            btn.className = "pick-btn fixed";
+          } else if (fixedSet.has(i)) {
+            fixedSet.delete(i);
+            excludedSet.add(i);
+            btn.className = "pick-btn excluded";
+          } else {
+            excludedSet.delete(i);
+            btn.className = "pick-btn";
+          }
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    document.getElementById("resetPickerBtn").addEventListener("click", () => {
+      fixedSet.clear();
+      excludedSet.clear();
+      initPicker();
+    });
+
+    function updateHistoryDashboard() {
       historyMap = new Map();
+      for (const d of historyData) historyMap.set(Number(d.drwNo), d);
+      if (historyData.length === 0) return;
+
+      const latest = historyData[historyData.length - 1];
+      document.getElementById("kpiTotal").textContent = `${historyData.length.toLocaleString()}회차`;
+      document.getElementById("kpiLatestRound").textContent = `제${latest.drwNo}회`;
+      document.getElementById("kpiLatestNums").textContent = `${latest.numbers.join(", ")} + ${latest.bonus}`;
+      const roundInput = document.getElementById("targetRound");
+      if (!roundInput.value) roundInput.value = Number(latest.drwNo) + 1;
+
+      const freq = Array(46).fill(0);
+      const secCounts = [0, 0, 0, 0, 0];
       for (const d of historyData) {
-        historyMap.set(Number(d.drwNo), d);
+        for (const n of d.numbers) {
+          freq[n]++;
+          secCounts[Math.min(4, Math.floor((n - 1) / 10))]++;
+        }
       }
-      if (historyData.length > 0) {
-        const latestNo = Math.max(...historyData.map(d => Number(d.drwNo)));
-        const input = document.getElementById("targetRound");
-        if (!input.value) input.value = latestNo + 1;
-      }
+      const totalBalls = historyData.length * 6;
+      const secLabels = ["1~10번", "11~20번", "21~30번", "31~40번", "41~45번"];
+      const secColors = ["#eab308", "#3b82f6", "#ef4444", "#64748b", "#22c55e"];
+
+      document.getElementById("sectionChart").innerHTML = secLabels.map((lbl, idx) => {
+        const pct = ((secCounts[idx] / totalBalls) * 100).toFixed(1);
+        return `
+          <div class="bar-row">
+            <strong>${lbl}</strong>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, pct * 3.5)}%; background:${secColors[idx]};"></div></div>
+            <span style="text-align:right; font-weight:700;">${pct}%</span>
+          </div>
+        `;
+      }).join("");
+
+      const ranked = Array.from({ length: 45 }, (_, i) => ({ n: i + 1, c: freq[i + 1] }))
+        .sort((a, b) => b.c - a.c);
+      document.getElementById("hotBalls").innerHTML = ranked.slice(0, 5)
+        .map(x => `<span class="ball sm ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
+      document.getElementById("coldBalls").innerHTML = ranked.slice(-5).reverse()
+        .map(x => `<span class="ball sm ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
     }
 
     async function autoLoadHistory() {
       const statusEl = document.getElementById("status");
       try {
         const res = await fetch("./lotto_history.json?t=" + Date.now());
-        if (!res.ok) throw new Error("파일 응답 오류 (" + res.status + ")");
+        if (!res.ok) throw new Error("응답 오류");
         const parsed = await res.json();
         if (Array.isArray(parsed) && parsed.length > 0) {
           historyData = parsed;
-          updateHistoryMap();
-          const latest = historyData[historyData.length - 1];
-          statusEl.textContent =
-            `✅ 자동 동기화 완료: 총 ${historyData.length}회차 (최신 제${latest.drwNo}회: ${latest.numbers.join(", ")} + ${latest.bonus})`;
+          updateHistoryDashboard();
+          statusEl.textContent = "✅ 자동 동기화 완료";
           renderPurchases();
-        } else {
-          throw new Error("데이터 형식이 올바르지 않습니다.");
         }
-      } catch (err) {
-        statusEl.textContent = "ℹ️ 자동 로드 실패 (수동 JSON 업로드 가능)";
+      } catch {
+        statusEl.textContent = "ℹ️ 수동 JSON 업로드 가능";
         renderPurchases();
       }
     }
-    window.addEventListener("DOMContentLoaded", autoLoadHistory);
 
     document.getElementById("jsonUpload").addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -161,9 +421,8 @@
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed)) throw new Error("배열 형식이 아닙니다.");
           historyData = parsed;
-          updateHistoryMap();
-          document.getElementById("status").textContent =
-            `✅ 업로드 완료: 총 ${historyData.length}회차 데이터 로드됨`;
+          updateHistoryDashboard();
+          document.getElementById("status").textContent = `✅ 수동 업로드 완료 (${historyData.length}회차)`;
           renderPurchases();
         } catch (err) {
           alert("JSON 파싱 실패: " + err.message);
@@ -171,14 +430,6 @@
       };
       reader.readAsText(file);
     });
-
-    function ballColor(n) {
-      if (n <= 10) return "b-yellow";
-      if (n <= 20) return "b-blue";
-      if (n <= 30) return "b-red";
-      if (n <= 40) return "b-gray";
-      return "b-green";
-    }
 
     function calcAC(nums) {
       const diffs = new Set();
@@ -195,15 +446,6 @@
       return false;
     }
 
-    function countSameEnding(nums) {
-      return 6 - new Set(nums.map(n => n % 10)).size;
-    }
-
-    function countEmptySections(nums) {
-      const secs = new Set(nums.map(n => Math.min(4, Math.floor((n - 1) / 10))));
-      return 5 - secs.size;
-    }
-
     function checkHistoryOverlap(nums) {
       if (historyData.length === 0) return { maxMatch: 0, round: null, hasBonus: false };
       const set = new Set(nums);
@@ -213,9 +455,7 @@
         for (const n of d.numbers) if (set.has(n)) match++;
         const b = set.has(d.bonus);
         if (match > maxMatch || (match === maxMatch && b && !hasBonus)) {
-          maxMatch = match;
-          round = d.drwNo;
-          hasBonus = b;
+          maxMatch = match; round = d.drwNo; hasBonus = b;
         }
       }
       return { maxMatch, round, hasBonus };
@@ -224,24 +464,20 @@
     function scoreCombo(nums) {
       let score = 100;
       const highCount = nums.filter(n => n >= 32).length;
-      const ac = calcAC(nums);
-      const sum = nums.reduce((a, b) => a + b, 0);
-      const odd = nums.filter(n => n % 2 === 1).length;
-      const low = nums.filter(n => n <= 22).length;
-
       if (highCount === 0) score -= 20;
       else if (highCount === 1) score -= 8;
-      if (ac < 7) score -= 15;
-      if (sum < 100 || sum > 170) score -= 10;
-      if (odd < 2 || odd > 4) score -= 8;
-      if (low < 2 || low > 4) score -= 8;
+      if (calcAC(nums) < 7) score -= 15;
       return Math.max(0, score);
     }
 
     function pickOneGame() {
-      for (let attempt = 1; attempt <= 5000; attempt++) {
-        const set = new Set();
-        while (set.size < 6) set.add(Math.floor(Math.random() * 45) + 1);
+      const pool = Array.from({ length: 45 }, (_, i) => i + 1)
+        .filter(n => !excludedSet.has(n) && !fixedSet.has(n));
+      if (fixedSet.size + pool.length < 6) return null;
+
+      for (let attempt = 1; attempt <= 6000; attempt++) {
+        const set = new Set(fixedSet);
+        while (set.size < 6) set.add(pool[Math.floor(Math.random() * pool.length)]);
         const nums = Array.from(set).sort((a, b) => a - b);
         const sum = nums.reduce((a, b) => a + b, 0);
         const odd = nums.filter(n => n % 2 === 1).length;
@@ -259,12 +495,11 @@
 
         return {
           nums, sum, odd, low, ac,
-          sameEnd: countSameEnding(nums),
-          emptySec: countEmptySections(nums),
+          sameEnd: 6 - new Set(nums.map(n => n % 10)).size,
+          emptySec: 5 - new Set(nums.map(n => Math.min(4, Math.floor((n - 1) / 10)))).size,
           highCount: nums.filter(n => n >= 32).length,
           score: scoreCombo(nums),
-          overlap,
-          attempt
+          overlap, attempt
         };
       }
       return null;
@@ -287,133 +522,94 @@
       container.innerHTML = lastGames.map((g, i) => {
         const overlapText = historyData.length === 0
           ? "JSON 미로드 (대조 생략)"
-          : `1~3등 중복 0건 (최다 일치: ${g.overlap.maxMatch}개${g.overlap.hasBonus ? "+보너스" : ""}, 제${g.overlap.round}회)`;
+          : `역대 1~3등 중복 0건 (최다 ${g.overlap.maxMatch}개${g.overlap.hasBonus ? "+B" : ""}, 제${g.overlap.round}회)`;
         return `
           <div class="game-card">
             <div class="game-header">
-              <span>${String.fromCharCode(65 + i)}조</span>
-              <span class="badge">적합도 ${g.score}점 / ${g.attempt}회차 채택</span>
+              <strong>${String.fromCharCode(65 + i)}조</strong>
+              <span class="badge">적합도 ${g.score}점 · ${g.attempt}회차 채택</span>
             </div>
-            <div class="balls">
-              ${g.nums.map(n => `<span class="ball ${ballColor(n)}">${n}</span>`).join("")}
-            </div>
+            <div class="balls">${g.nums.map(n => `<span class="ball ${ballColor(n)}">${n}</span>`).join("")}</div>
             <div class="metrics">
-              <div>총합: <strong>${g.sum}</strong></div>
-              <div>홀:짝 = <strong>${g.odd}:${6 - g.odd}</strong></div>
-              <div>저:고 = <strong>${g.low}:${6 - g.low}</strong></div>
-              <div>AC값: <strong>${g.ac}</strong></div>
-              <div>동끝수: <strong>${g.sameEnd}쌍</strong></div>
-              <div>멸구간: <strong>${g.emptySec}개</strong></div>
-              <div>32~45번: <strong>${g.highCount}개</strong></div>
+              <div>총합 <strong>${g.sum}</strong></div>
+              <div>홀:짝 <strong>${g.odd}:${6-g.odd}</strong></div>
+              <div>저:고 <strong>${g.low}:${6-g.low}</strong></div>
+              <div>AC <strong>${g.ac}</strong></div>
+              <div>동끝수 <strong>${g.sameEnd}</strong></div>
+              <div>멸구간 <strong>${g.emptySec}</strong></div>
+              <div>32~45 <strong>${g.highCount}개</strong></div>
             </div>
-            <div class="log">🔍 역대 대조: ${overlapText}</div>
+            <div class="log">🔍 ${overlapText}</div>
             ${showOmr ? renderOmr(g.nums) : ""}
           </div>
         `;
       }).join("");
     }
 
-    // ===== 구매 내역 localStorage 저장 & 자동 채점 =====
     function loadPurchases() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch {
-        return [];
-      }
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
     }
-
-    function savePurchases(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    }
+    function savePurchases(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
 
     function evaluateGame(nums, draw) {
-      if (!draw) return { rank: 0, label: "추첨 대기", cls: "wait", matchCount: 0, bonusHit: false };
+      if (!draw) return { rank: 0, label: "추첨 대기", cls: "wait" };
       const winSet = new Set(draw.numbers);
-      const matchCount = nums.filter(n => winSet.has(n)).length;
-      const bonusHit = nums.includes(draw.bonus);
-
-      if (matchCount === 6) return { rank: 1, label: "🎉 1등 당첨!", cls: "win", matchCount, bonusHit };
-      if (matchCount === 5 && bonusHit) return { rank: 2, label: "🎉 2등 당첨!", cls: "win", matchCount, bonusHit };
-      if (matchCount === 5) return { rank: 3, label: "🎉 3등 당첨!", cls: "win", matchCount, bonusHit };
-      if (matchCount === 4) return { rank: 4, label: "✨ 4등 (5만원)", cls: "win", matchCount, bonusHit };
-      if (matchCount === 3) return { rank: 5, label: "✨ 5등 (5천원)", cls: "win", matchCount, bonusHit };
-      return { rank: -1, label: `낙첨 (${matchCount}개 일치)`, cls: "lose", matchCount, bonusHit };
+      const match = nums.filter(n => winSet.has(n)).length;
+      const bonus = nums.includes(draw.bonus);
+      if (match === 6) return { rank: 1, label: "🎉 1등!", cls: "win" };
+      if (match === 5 && bonus) return { rank: 2, label: "🎉 2등!", cls: "win" };
+      if (match === 5) return { rank: 3, label: "🎉 3등!", cls: "win" };
+      if (match === 4) return { rank: 4, label: "✨ 4등", cls: "win" };
+      if (match === 3) return { rank: 5, label: "✨ 5등", cls: "win" };
+      return { rank: -1, label: `낙첨(${match})`, cls: "lose" };
     }
 
     function renderPurchases() {
       const list = loadPurchases();
       const container = document.getElementById("purchaseList");
       const summaryEl = document.getElementById("purchaseSummary");
-
       if (list.length === 0) {
         summaryEl.style.display = "none";
-        container.innerHTML = `<p class="empty-msg">저장된 구매 내역이 없습니다. 위에서 5게임을 추출한 뒤 <strong>[💾 구매 내역 저장]</strong>을 눌러보세요.</p>`;
+        document.getElementById("kpiMyStats").textContent = "0게임 / 0대기";
+        container.innerHTML = `<p class="empty-msg">저장된 구매 내역이 없습니다.</p>`;
         return;
       }
 
-      let totalGames = 0;
-      let winCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-      let waitCount = 0;
-
-      const html = list.map((item) => {
+      let total = 0, wait = 0, wins = { 1:0, 2:0, 3:0, 4:0, 5:0 };
+      const html = list.map(item => {
         const draw = historyMap.get(Number(item.round));
         const winSet = draw ? new Set(draw.numbers) : null;
-        const rowsHtml = item.games.map((nums, idx) => {
-          totalGames++;
-          const res = evaluateGame(nums, draw);
-          if (res.rank >= 1 && res.rank <= 5) winCounts[res.rank]++;
-          else if (res.rank === 0) waitCount++;
-
-          const ballsHtml = nums.map(n => {
-            let extra = "";
-            if (draw) {
-              if (winSet.has(n)) extra = "hit";
-              else if (n === draw.bonus) extra = "bonus-hit";
-              else extra = "dim";
-            }
-            return `<span class="ball sm ${ballColor(n)} ${extra}">${n}</span>`;
+        const rows = item.games.map(nums => {
+          total++;
+          const r = evaluateGame(nums, draw);
+          if (r.rank >= 1) wins[r.rank]++;
+          else if (r.rank === 0) wait++;
+          const balls = nums.map(n => {
+            let ex = "";
+            if (draw) ex = winSet.has(n) ? "hit" : (n === draw.bonus ? "bonus-hit" : "dim");
+            return `<span class="ball sm ${ballColor(n)} ${ex}">${n}</span>`;
           }).join("");
-
-          return `
-            <div class="purchase-row">
-              <div class="balls" style="margin:0;">
-                <strong style="font-size:0.8rem; width:26px;">${String.fromCharCode(65 + idx)}조</strong>
-                ${ballsHtml}
-              </div>
-              <span class="badge ${res.cls}">${res.label}</span>
-            </div>
-          `;
+          return `<div class="purchase-row"><div class="balls">${balls}</div><span class="badge ${r.cls}">${r.label}</span></div>`;
         }).join("");
-
-        const drawInfo = draw
-          ? `당첨번호: ${draw.numbers.join(", ")} + 보너스 ${draw.bonus}`
-          : "아직 추첨 결과가 업데이트되지 않았습니다.";
-
         return `
           <div class="game-card">
             <div class="game-header">
-              <span>제${item.round}회 구매 (${item.savedAt})</span>
+              <strong>제${item.round}회 (${item.savedAt})</strong>
               <button class="outline sm" onclick="deletePurchase('${item.id}')">삭제</button>
             </div>
-            <div class="log" style="margin:0 0 8px;">${drawInfo}</div>
-            ${rowsHtml}
+            ${rows}
           </div>
         `;
       }).join("");
 
+      document.getElementById("kpiMyStats").textContent = `${total}게임 / ${wait}대기`;
       summaryEl.style.display = "flex";
-      summaryEl.innerHTML = `
-        <span>총 구매: <strong>${totalGames}게임</strong> (${(totalGames * 1000).toLocaleString()}원)</span>
-        <span>대기: <strong>${waitCount}</strong></span>
-        <span>당첨: <strong>1등(${winCounts[1]}) 2등(${winCounts[2]}) 3등(${winCounts[3]}) 4등(${winCounts[4]}) 5등(${winCounts[5]})</strong></span>
-      `;
+      summaryEl.innerHTML = `<span>총 ${total}게임 (${(total*1000).toLocaleString()}원)</span><span>당첨: 1(${wins[1]}) 2(${wins[2]}) 3(${wins[3]}) 4(${wins[4]}) 5(${wins[5]})</span>`;
       container.innerHTML = html;
     }
 
-    window.deletePurchase = function(id) {
-      const filtered = loadPurchases().filter(item => item.id !== id);
-      savePurchases(filtered);
+    window.deletePurchase = (id) => {
+      savePurchases(loadPurchases().filter(x => x.id !== id));
       renderPurchases();
     };
 
@@ -423,44 +619,42 @@
         const g = pickOneGame();
         if (g) lastGames.push(g);
       }
+      if (lastGames.length === 0) return alert("선택하신 고정수/제외수 조건을 만족하는 조합이 없습니다. 조건을 완화해 주세요.");
       renderGames();
     });
 
     document.getElementById("savePurchaseBtn").addEventListener("click", () => {
-      if (lastGames.length === 0) return alert("먼저 [🚀 5게임 추출]을 눌러 번호를 생성해 주세요.");
-      const roundVal = Number(document.getElementById("targetRound").value);
-      if (!roundVal || roundVal < 1) return alert("저장할 회차 번호를 입력해 주세요.");
-
+      if (lastGames.length === 0) return alert("먼저 5게임을 추출해 주세요.");
+      const round = Number(document.getElementById("targetRound").value);
+      if (!round) return alert("저장할 회차 번호를 입력해 주세요.");
       const list = loadPurchases();
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+      const d = new Date();
       list.unshift({
-        id: String(Date.now()),
-        round: roundVal,
-        savedAt: dateStr,
+        id: String(Date.now()), round,
+        savedAt: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,
         games: lastGames.map(g => g.nums)
       });
       savePurchases(list);
       renderPurchases();
-      alert(`제${roundVal}회 구매 내역(${lastGames.length}게임)이 저장되었습니다!`);
+      alert(`제${round}회 구매 내역(${lastGames.length}게임)이 저장되었습니다.`);
     });
 
     document.getElementById("clearPurchasesBtn").addEventListener("click", () => {
-      if (confirm("저장된 모든 구매 내역을 삭제할까요?")) {
+      if (confirm("저장된 구매 내역을 모두 삭제할까요?")) {
         localStorage.removeItem(STORAGE_KEY);
         renderPurchases();
       }
     });
 
     document.getElementById("showOmr").addEventListener("change", renderGames);
-
     document.getElementById("copyBtn").addEventListener("click", () => {
       if (lastGames.length === 0) return alert("먼저 번호를 생성해 주세요.");
-      const text = lastGames
-        .map((g, i) => `${String.fromCharCode(65 + i)}조: ${g.nums.join(", ")} (AC:${g.ac}, 총합:${g.sum}, 점수:${g.score})`)
-        .join("\n");
-      navigator.clipboard.writeText(text).then(() => alert("5게임 조합이 클립보드에 복사되었습니다!"));
+      navigator.clipboard.writeText(lastGames.map((g,i)=>`${String.fromCharCode(65+i)}조: ${g.nums.join(", ")}`).join("\n"))
+        .then(() => alert("클립보드에 복사되었습니다!"));
     });
+
+    initPicker();
+    autoLoadHistory();
   </script>
 </body>
 </html>
