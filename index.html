@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 전략 대시보드 V3.1</title>
+  <title>AI 로또 전략 대시보드 V3.2</title>
   <style>
     :root {
       --primary: #A50034;
@@ -16,85 +16,84 @@
       --wait: #2563eb;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; }
-    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); min-height: 100vh; }
-    .app-wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 12px; }
+    body { margin: 0; padding: 8px; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .app-wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 8px; }
 
-    /* 히어로 배너 */
+    /* 히어로 배너 (슬림화) */
     .hero {
       background: linear-gradient(135deg, #A50034 0%, #6b0022 60%, #1e293b 100%);
-      color: #fff; border-radius: 16px; padding: 16px 20px;
-      display: flex; justify-content: space-between; align-items: center; gap: 14px;
-      box-shadow: 0 8px 20px rgba(165, 0, 52, 0.22); overflow: hidden;
+      color: #fff; border-radius: 12px; padding: 10px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      box-shadow: 0 4px 12px rgba(165, 0, 52, 0.2); overflow: hidden;
     }
-    .hero-left { display: grid; gap: 5px; }
+    .hero-left { display: grid; gap: 2px; }
     .hero-badge {
-      display: inline-flex; align-items: center; gap: 6px; width: fit-content;
-      background: rgba(255,255,255,0.16); padding: 3px 10px; border-radius: 999px;
-      font-size: 0.74rem; font-weight: 600;
+      display: inline-flex; align-items: center; width: fit-content;
+      background: rgba(255,255,255,0.16); padding: 2px 8px; border-radius: 999px;
+      font-size: 0.68rem; font-weight: 600;
     }
-    .hero h1 { margin: 0; font-size: 1.3rem; letter-spacing: -0.02em; }
-    .hero p { margin: 0; font-size: 0.8rem; color: rgba(255,255,255,0.86); }
-    .hero-svg { width: 96px; height: 72px; flex-shrink: 0; }
+    .hero h1 { margin: 0; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .hero-svg { width: 72px; height: 52px; flex-shrink: 0; }
 
-    /* 상단 KPI 요약 바 (모바일 2x2 / PC 4열) */
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    @media (min-width: 720px) {
-      .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    /* 상단 KPI 요약 바 (600px 이상 4열 고정) */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    @media (min-width: 560px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
     }
     .kpi-card {
-      background: var(--card); border-radius: 12px; padding: 10px 12px;
-      border-left: 4px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      background: var(--card); border-radius: 10px; padding: 8px 10px;
+      border-left: 3.5px solid var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.04);
     }
     .kpi-card.blue { border-left-color: #2563eb; }
     .kpi-card.green { border-left-color: #16a34a; }
     .kpi-card.slate { border-left-color: #334155; }
-    .kpi-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
-    .kpi-value { font-size: 1.05rem; font-weight: 800; margin-top: 3px; color: var(--text); }
-    .kpi-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+    .kpi-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 0.96rem; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .kpi-sub { font-size: 0.66rem; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* 메인 대시보드 (모바일 1열 슬림 / PC·폴드 펼침 2열) */
-    .main-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 820px) {
-      .main-grid { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+    /* 메인 대시보드 (폴드7 100% 배율에서 2단 유지) */
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 600px) {
+      .main-grid { grid-template-columns: 1.12fr 0.88fr; align-items: start; }
     }
-    .col { display: grid; gap: 12px; }
+    .col { display: grid; gap: 8px; }
 
     .card {
-      background: var(--card); border-radius: 14px; padding: 14px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); border: 1px solid var(--border);
+      background: var(--card); border-radius: 12px; padding: 11px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); border: 1px solid var(--border);
     }
     .card-title {
-      margin: 0 0 10px; font-size: 0.98rem; font-weight: 800;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      border-bottom: 1px solid var(--border); padding-bottom: 8px;
+      margin: 0 0 8px; font-size: 0.9rem; font-weight: 800;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      border-bottom: 1px solid var(--border); padding-bottom: 6px;
     }
 
     /* 버튼 & 컨트롤 */
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     button {
-      background: var(--primary); color: #fff; border: none; border-radius: 10px;
-      padding: 10px 14px; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 8px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
     }
     button:active { transform: scale(0.97); }
     button.secondary { background: #334155; }
     button.outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
     button.danger { background: #dc2626; }
-    button.sm { padding: 5px 9px; font-size: 0.74rem; border-radius: 8px; }
+    button.sm { padding: 4px 8px; font-size: 0.7rem; border-radius: 6px; }
     input[type="number"] {
-      width: 82px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.84rem; font-weight: 700;
+      width: 72px; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
     }
 
     /* 3D 입체 광택 로또 볼 */
-    .balls { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .balls { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
     .ball {
-      width: 36px; height: 36px; border-radius: 50%; display: inline-flex;
+      width: 32px; height: 32px; border-radius: 50%; display: inline-flex;
       align-items: center; justify-content: center; font-weight: 800; color: #fff;
-      font-size: 0.92rem; text-shadow: 0 1px 2px rgba(0,0,0,0.28);
-      box-shadow: inset -4px -5px 8px rgba(0,0,0,0.22), inset 3px 4px 7px rgba(255,255,255,0.42), 0 3px 6px rgba(0,0,0,0.14);
+      font-size: 0.84rem; text-shadow: 0 1px 2px rgba(0,0,0,0.28);
+      box-shadow: inset -3px -4px 6px rgba(0,0,0,0.22), inset 2px 3px 5px rgba(255,255,255,0.42), 0 2px 4px rgba(0,0,0,0.14);
     }
-    .ball.sm { width: 28px; height: 28px; font-size: 0.76rem; }
-    .ball.hit { outline: 3px solid #16a34a; outline-offset: 2px; }
-    .ball.bonus-hit { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    .ball.sm { width: 25px; height: 25px; font-size: 0.7rem; }
+    .ball.hit { outline: 2.5px solid #16a34a; outline-offset: 1.5px; }
+    .ball.bonus-hit { outline: 2.5px solid #f59e0b; outline-offset: 1.5px; }
     .ball.dim { opacity: 0.32; }
     .b-yellow { background: radial-gradient(circle at 30% 30%, #fde047, #eab308 65%, #a16207); }
     .b-blue   { background: radial-gradient(circle at 30% 30%, #93c5fd, #3b82f6 65%, #1d4ed8); }
@@ -103,78 +102,76 @@
     .b-green  { background: radial-gradient(circle at 30% 30%, #86efac, #22c55e 65%, #15803d); }
 
     /* 추출 결과 카드 */
-    .game-card { border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-top: 9px; background: #fafbfc; }
-    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; gap: 6px; flex-wrap: wrap; font-size: 0.9rem; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 4px; font-size: 0.74rem; background: #fff; border: 1px solid var(--border); padding: 6px; border-radius: 8px; margin-top: 7px; }
-    .log { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #fef2f2; color: var(--primary); }
+    .game-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px; margin-top: 7px; background: #fafbfc; }
+    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; flex-wrap: wrap; font-size: 0.84rem; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 3px; font-size: 0.7rem; background: #fff; border: 1px solid var(--border); padding: 5px; border-radius: 6px; margin-top: 6px; }
+    .log { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+    .badge { padding: 2px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; background: #fef2f2; color: var(--primary); }
     .badge.win { background: #f0fdf4; color: var(--ok); }
     .badge.wait { background: #eff6ff; color: var(--wait); }
     .badge.lose { background: #f1f5f9; color: #64748b; }
 
-    /* 구간별 출현 빈도 바 차트 */
-    .chart-bars { display: grid; gap: 6px; margin-top: 4px; }
-    .bar-row { display: grid; grid-template-columns: 54px 1fr 44px; gap: 8px; align-items: center; font-size: 0.76rem; }
-    .bar-track { height: 13px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    /* 구간별 출현 빈도 바 차트 (슬림화) */
+    .chart-bars { display: grid; gap: 4px; margin-top: 2px; }
+    .bar-row { display: grid; grid-template-columns: 48px 1fr 38px; gap: 6px; align-items: center; font-size: 0.72rem; }
+    .bar-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
 
-    .hot-cold { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .hc-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 9px; }
-    .hc-title { font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .hot-cold { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .hc-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 7px; }
+    .hc-title { font-size: 0.68rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
 
-    .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-top: 1px dashed var(--border); }
+    .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--border); }
     .purchase-row:first-of-type { border-top: none; }
-    .summary-bar { display: flex; flex-wrap: wrap; gap: 10px; background: #f8fafc; padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 8px; }
-    .empty-msg { margin: 0; color: var(--muted); font-size: 0.84rem; }
+    .summary-bar { display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 6px 8px; border-radius: 6px; font-size: 0.74rem; margin-bottom: 6px; }
+    .empty-msg { margin: 0; color: var(--muted); font-size: 0.78rem; }
 
-    /* 하단 구매 배너 */
+    /* 하단 구매 배너 (슬림화) */
     .buy-banner {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #A50034 100%);
-      color: #fff; border-radius: 16px; padding: 16px 18px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+      color: #fff; border-radius: 12px; padding: 10px 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
     }
     .buy-link-primary {
-      background: #eab308; color: #0f172a; text-decoration: none; font-weight: 800; font-size: 0.84rem;
-      padding: 10px 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px;
+      background: #eab308; color: #0f172a; text-decoration: none; font-weight: 800; font-size: 0.78rem;
+      padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;
     }
     .buy-link-secondary {
       background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3);
-      text-decoration: none; font-weight: 700; font-size: 0.84rem;
-      padding: 10px 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; font-weight: 700; font-size: 0.78rem;
+      padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;
     }
   </style>
 </head>
 <body>
   <div class="app-wrap">
-    <!-- 1. 히어로 배너 -->
+    <!-- 1. 슬림 히어로 배너 -->
     <header class="hero">
       <div class="hero-left">
-        <span class="hero-badge">⚡ Vercel 실시간 자동 동기화 V3.1</span>
+        <span class="hero-badge">⚡ 실시간 자동 동기화 V3.2</span>
         <h1>🎱 AI 로또 전략 센터</h1>
-        <p>모바일 슬림 최적화 · 역대 전 회차 자동 대조 · 자동 등수 채점</p>
       </div>
-      <svg class="hero-svg" viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg class="hero-svg" viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <radialGradient id="g1" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#ca8a04"/></radialGradient>
           <radialGradient id="g2" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#93c5fd"/><stop offset="100%" stop-color="#1d4ed8"/></radialGradient>
           <radialGradient id="g3" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#15803d"/></radialGradient>
         </defs>
-        <circle cx="30" cy="56" r="22" fill="url(#g1)"/>
-        <text x="30" y="62" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">07</text>
-        <circle cx="66" cy="30" r="24" fill="url(#g2)"/>
-        <text x="66" y="37" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">21</text>
-        <circle cx="92" cy="60" r="20" fill="url(#g3)"/>
-        <text x="92" y="66" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">45</text>
+        <circle cx="30" cy="52" r="22" fill="url(#g1)"/>
+        <text x="30" y="58" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">07</text>
+        <circle cx="66" cy="28" r="24" fill="url(#g2)"/>
+        <text x="66" y="34" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">21</text>
+        <circle cx="92" cy="56" r="20" fill="url(#g3)"/>
+        <text x="92" y="62" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">45</text>
       </svg>
     </header>
 
     <!-- 2. 상단 KPI 요약 바 -->
     <section class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">누적 동기화 회차</div>
+        <div class="kpi-label">누적 회차</div>
         <div class="kpi-value" id="kpiTotal">로딩 중...</div>
-        <div class="kpi-sub">자동 대조 활성</div>
       </div>
       <div class="kpi-card blue">
         <div class="kpi-label">최신 추첨 결과</div>
@@ -182,38 +179,36 @@
         <div class="kpi-sub" id="kpiLatestNums">-</div>
       </div>
       <div class="kpi-card green">
-        <div class="kpi-label">핵심 필터 기준</div>
+        <div class="kpi-label">필터 기준</div>
         <div class="kpi-value">총합 100~170</div>
         <div class="kpi-sub">AC 7~10 · 3연번 제외</div>
       </div>
       <div class="kpi-card slate">
-        <div class="kpi-label">내 누적 구매 / 대기</div>
-        <div class="kpi-value" id="kpiMyStats">0게임 / 0대기</div>
-        <div class="kpi-sub">기기 자동 저장</div>
+        <div class="kpi-label">구매 / 대기</div>
+        <div class="kpi-value" id="kpiMyStats">0 / 0</div>
       </div>
     </section>
 
-    <!-- 3. 메인 대시보드 -->
+    <!-- 3. 메인 2단 대시보드 -->
     <div class="main-grid">
       <!-- 왼쪽: 전략 조합 생성기 -->
       <div class="col">
         <div class="card">
           <h2 class="card-title">
             <span>🚀 전략 조합 생성기</span>
-            <span id="status" style="font-size:0.74rem; font-weight:600; color:var(--muted);">⏳ 동기화 중...</span>
+            <span id="status" style="font-size:0.7rem; font-weight:600; color:var(--muted);">⏳ 동기화 중...</span>
           </h2>
           <div class="controls">
             <button id="generateBtn">🚀 5게임 추출</button>
             <button id="savePurchaseBtn" class="outline">💾 구매 저장</button>
             <button id="copyBtn" class="secondary">📋 복사</button>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:9px; font-size:0.8rem;">
-            <span>저장 대상 회차:</span>
+          <div style="display:flex; align-items:center; gap:6px; margin-top:7px; font-size:0.76rem;">
+            <span>저장 회차:</span>
             <input type="number" id="targetRound" min="1" placeholder="자동" />
-            <span style="color:var(--muted);">(추첨 후 자동 채점)</span>
           </div>
-          <div id="results" style="margin-top:8px;">
-            <p class="empty-msg">상단의 <strong>[🚀 5게임 추출]</strong> 버튼을 누르면 최적화된 5게임 조합이 표시됩니다.</p>
+          <div id="results" style="margin-top:6px;">
+            <p class="empty-msg"><strong>[🚀 5게임 추출]</strong>을 눌러 최적화된 조합을 확인하세요.</p>
           </div>
         </div>
       </div>
@@ -236,11 +231,11 @@
           <div id="sectionChart" class="chart-bars"></div>
           <div class="hot-cold">
             <div class="hc-box">
-              <div class="hc-title">🔥 최다 출현 TOP 5</div>
+              <div class="hc-title">🔥 최다 TOP 5</div>
               <div id="hotBalls" class="balls"></div>
             </div>
             <div class="hc-box">
-              <div class="hc-title">❄️ 최소 출현 TOP 5</div>
+              <div class="hc-title">❄️ 최소 TOP 5</div>
               <div id="coldBalls" class="balls"></div>
             </div>
           </div>
@@ -250,24 +245,12 @@
 
     <!-- 4. 하단 온라인 구매 & 네이버 지도 앱 바로 열기 배너 -->
     <section class="buy-banner">
-      <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:220px;">
-        <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
-          <rect x="6" y="14" width="52" height="36" rx="8" fill="#ffffff" fill-opacity="0.14" stroke="#fde047" stroke-width="2.5"/>
-          <circle cx="22" cy="32" r="7" fill="#eab308"/>
-          <circle cx="36" cy="32" r="7" fill="#3b82f6"/>
-          <circle cx="48" cy="32" r="5" fill="#22c55e"/>
-          <path d="M10 22H54" stroke="#fff" stroke-opacity="0.3" stroke-dasharray="3 3"/>
-        </svg>
-        <div>
-          <div style="font-size:1rem; font-weight:800; margin-bottom:3px;">🎫 로또 6/45 바로 구매하기</div>
-          <div style="font-size:0.74rem; color:rgba(255,255,255,0.82); line-height:1.4;">
-            온라인 1회차 최대 5,000원 · 토요일 20:00 마감<br/>
-            ※ 모바일 접속 시 <strong>[데스크톱 사이트]</strong> 모드 권장
-          </div>
-        </div>
+      <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:190px;">
+        <div style="font-size:0.9rem; font-weight:800;">🎫 로또 6/45 바로 구매</div>
+        <span style="font-size:0.68rem; color:rgba(255,255,255,0.78);">토 20:00 마감 · PC모드 권장</span>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px;">
-        <a href="https://www.dhlottery.co.kr/" target="_blank" rel="noopener noreferrer" class="buy-link-primary">🌐 동행복권 공식 홈</a>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <a href="https://www.dhlottery.co.kr/" target="_blank" rel="noopener noreferrer" class="buy-link-primary">🌐 동행복권 홈</a>
         <a href="intent://search?query=%EB%A1%9C%EB%98%90%ED%8C%90%EB%A7%A4%EC%A0%90&appname=smart-lotto.vercel.app#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;S.browser_fallback_url=https%3A%2F%2Fmap.naver.com%2Fp%2Fsearch%2F%25EB%25A1%259C%25EB%2598%2590%25ED%258C%2590%25EB%25A7%25A4%25EC%25A0%2590;end" class="buy-link-secondary">📍 근처 판매점</a>
       </div>
     </section>
@@ -339,11 +322,11 @@
         if (Array.isArray(parsed) && parsed.length > 0) {
           historyData = parsed;
           updateHistoryDashboard();
-          statusEl.textContent = "✅ 자동 동기화 완료";
+          statusEl.textContent = "✅ 동기화 완료";
           renderPurchases();
         }
       } catch {
-        statusEl.textContent = "⚠️ 동기화 대기 중";
+        statusEl.textContent = "⚠️ 동기화 대기";
         renderPurchases();
       }
     }
@@ -471,7 +454,7 @@
       const summaryEl = document.getElementById("purchaseSummary");
       if (list.length === 0) {
         summaryEl.style.display = "none";
-        document.getElementById("kpiMyStats").textContent = "0게임 / 0대기";
+        document.getElementById("kpiMyStats").textContent = "0 / 0";
         container.innerHTML = `<p class="empty-msg">저장된 구매 내역이 없습니다.</p>`;
         return;
       }
@@ -503,7 +486,7 @@
         `;
       }).join("");
 
-      document.getElementById("kpiMyStats").textContent = `${total}게임 / ${wait}대기`;
+      document.getElementById("kpiMyStats").textContent = `${total} / ${wait}`;
       summaryEl.style.display = "flex";
       summaryEl.innerHTML = `<span>총 ${total}게임 (${(total*1000).toLocaleString()}원)</span><span>당첨: 1(${wins[1]}) 2(${wins[2]}) 3(${wins[3]}) 4(${wins[4]}) 5(${wins[5]})</span>`;
       container.innerHTML = html;
