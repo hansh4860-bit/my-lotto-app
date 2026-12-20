@@ -66,7 +66,7 @@
         <button id="copyBtn" class="secondary">📋 전체 복사</button>
         <label style="font-size:0.85rem;"><input type="checkbox" id="showOmr" /> OMR 용지 보기</label>
       </div>
-      <div id="status" class="status">현재 상태: 샘플 데이터 미로드 (JSON 업로드 시 역대 1~3등 전수 대조 활성화)</div>
+      <div id="status" class="status">⏳ 최신 데이터 자동 불러오는 중...</div>
     </div>
 
     <div id="results" class="card">
@@ -77,6 +77,27 @@
   <script>
     let historyData = [];
     let lastGames = [];
+
+    // 페이지 열릴 때 lotto_history.json 자동 로드
+    async function autoLoadHistory() {
+      const statusEl = document.getElementById("status");
+      try {
+        const res = await fetch("./lotto_history.json?t=" + Date.now());
+        if (!res.ok) throw new Error("파일 응답 오류 (" + res.status + ")");
+        const parsed = await res.json();
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          historyData = parsed;
+          const latest = historyData[historyData.length - 1];
+          statusEl.textContent =
+            `✅ 자동 동기화 완료: 총 ${historyData.length}회차 (최신 제${latest.drwNo}회: ${latest.numbers.join(", ")} + ${latest.bonus})`;
+        } else {
+          throw new Error("데이터 형식이 올바르지 않습니다.");
+        }
+      } catch (err) {
+        statusEl.textContent = "ℹ️ 자동 로드 실패 (수동 JSON 업로드 가능)";
+      }
+    }
+    window.addEventListener("DOMContentLoaded", autoLoadHistory);
 
     document.getElementById("jsonUpload").addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -154,7 +175,6 @@
       const odd = nums.filter(n => n % 2 === 1).length;
       const low = nums.filter(n => n <= 22).length;
 
-      // 생일 편중(1~31) 회피: 32~45번이 적으면 감점
       if (highCount === 0) score -= 20;
       else if (highCount === 1) score -= 8;
 
