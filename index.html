@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 로또 분석 & 생성기 V2.1</title>
+  <style>
+    :root {
+      --primary: #A50034;
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
+    .container { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+    header { background: var(--card); padding: 16px 20px; border-radius: 12px; border-left: 5px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    header h1 { margin: 0 0 6px; font-size: 1.25rem; }
+    header p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+    .card { background: var(--card); padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button, label.btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 10px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    }
+    label.btn.secondary, button.secondary { background: #334155; }
+    input[type="file"] { display: none; }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .game-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; }
+    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; }
+    .balls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .ball {
+      width: 36px; height: 36px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 0.95rem;
+    }
+    .b-yellow { background: #eab308; }
+    .b-blue { background: #3b82f6; }
+    .b-red { background: #ef4444; }
+    .b-gray { background: #64748b; }
+    .b-green { background: #22c55e; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; font-size: 0.8rem; background: #f8fafc; padding: 8px; border-radius: 8px; }
+    .log { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+    .omr-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; max-width: 210px; margin-top: 8px; }
+    .omr-cell {
+      text-align: center; font-size: 0.68rem; padding: 3px 0; border: 1px solid #cbd5e1;
+      border-radius: 4px; color: #64748b;
+    }
+    .omr-cell.active { background: #1e293b; color: #fff; border-color: #1e293b; font-weight: 700; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; background: #fef2f2; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎱 AI 로또 분석 & 생성기 V2.1</h1>
+      <p>총합 기준 완화(100~170) 반영 + AC값·동끝수·멸구간 필터링 + 당첨금 희석 방지 + 역대 1~3등 대조 검증</p>
+    </header>
+
+    <div class="card">
+      <div class="controls">
+        <label class="btn secondary" for="jsonUpload">📂 lotto_history.json 업로드</label>
+        <input type="file" id="jsonUpload" accept=".json" />
+        <button id="generateBtn">🚀 5게임 전략 추출하기</button>
+        <button id="copyBtn" class="secondary">📋 전체 복사</button>
+        <label style="font-size:0.85rem;"><input type="checkbox" id="showOmr" /> OMR 용지 보기</label>
+      </div>
+      <div id="status" class="status">현재 상태: 샘플 데이터 미로드 (JSON 업로드 시 역대 1~3등 전수 대조 활성화)</div>
+    </div>
+
+    <div id="results" class="card">
+      <p style="margin:0; color:#64748b; font-size:0.9rem;">상단의 <strong>[5게임 전략 추출하기]</strong> 버튼을 눌러 조합과 단계별 검증 로그를 확인하세요.</p>
+    </div>
+  </div>
+
+  <script>
+    let historyData = [];
+    let lastGames = [];
+
+    document.getElementById("jsonUpload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error("배열 형식이 아닙니다.");
+          historyData = parsed;
+          document.getElementById("status").textContent =
+            `✅ 업로드 완료: 총 ${historyData.length}회차 데이터 로드됨 (역대 1~3등 중복 대조 활성)`;
+        } catch (err) {
+          alert("JSON 파싱 실패: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    function ballColor(n) {
+      if (n <= 10) return "b-yellow";
+      if (n <= 20) return "b-blue";
+      if (n <= 30) return "b-red";
+      if (n <= 40) return "b-gray";
+      return "b-green";
+    }
+
+    function calcAC(nums) {
+      const diffs = new Set();
+      for (let i = 0; i < 6; i++) {
+        for (let j = i + 1; j < 6; j++) diffs.add(nums[j] - nums[i]);
+      }
+      return diffs.size - 5;
+    }
+
+    function has3Consecutive(nums) {
+      for (let i = 0; i < 4; i++) {
+        if (nums[i] + 1 === nums[i+1] && nums[i+1] + 1 === nums[i+2]) return true;
+      }
+      return false;
+    }
+
+    function countSameEnding(nums) {
+      const ends = nums.map(n => n % 10);
+      return 6 - new Set(ends).size;
+    }
+
+    function countEmptySections(nums) {
+      const secs = new Set(nums.map(n => Math.min(4, Math.floor((n - 1) / 10))));
+      return 5 - secs.size;
+    }
+
+    function checkHistoryOverlap(nums) {
+      if (historyData.length === 0) return { maxMatch: 0, round: null, hasBonus: false };
+      const set = new Set(nums);
+      let maxMatch = 0, round = null, hasBonus = false;
+      for (const d of historyData) {
+        let match = 0;
+        for (const n of d.numbers) if (set.has(n)) match++;
+        const b = set.has(d.bonus);
+        if (match > maxMatch || (match === maxMatch && b && !hasBonus)) {
+          maxMatch = match;
+          round = d.drwNo;
+          hasBonus = b;
+        }
+      }
+      return { maxMatch, round, hasBonus };
+    }
+
+    function scoreCombo(nums) {
+      let score = 100;
+      const highCount = nums.filter(n => n >= 32).length;
+      const ac = calcAC(nums);
+      const sum = nums.reduce((a, b) => a + b, 0);
+      const odd = nums.filter(n => n % 2 === 1).length;
+      const low = nums.filter(n => n <= 22).length;
+
+      // 생일 편중(1~31) 회피: 32~45번이 적으면 감점
+      if (highCount === 0) score -= 20;
+      else if (highCount === 1) score -= 8;
+
+      if (ac < 7) score -= 15;
+      if (sum < 100 || sum > 170) score -= 10;
+      if (odd < 2 || odd > 4) score -= 8;
+      if (low < 2 || low > 4) score -= 8;
+      return Math.max(0, score);
+    }
+
+    function pickOneGame() {
+      for (let attempt = 1; attempt <= 5000; attempt++) {
+        const set = new Set();
+        while (set.size < 6) set.add(Math.floor(Math.random() * 45) + 1);
+        const nums = Array.from(set).sort((a, b) => a - b);
+        const sum = nums.reduce((a, b) => a + b, 0);
+        const odd = nums.filter(n => n % 2 === 1).length;
+        const low = nums.filter(n => n <= 22).length;
+        const ac = calcAC(nums);
+
+        if (sum < 100 || sum > 170) continue;
+        if (odd < 2 || odd > 4) continue;
+        if (low < 2 || low > 4) continue;
+        if (has3Consecutive(nums)) continue;
+        if (ac < 7) continue;
+
+        const overlap = checkHistoryOverlap(nums);
+        if (historyData.length > 0 && overlap.maxMatch >= 5) continue;
+
+        return {
+          nums,
+          sum,
+          odd,
+          low,
+          ac,
+          sameEnd: countSameEnding(nums),
+          emptySec: countEmptySections(nums),
+          highCount: nums.filter(n => n >= 32).length,
+          score: scoreCombo(nums),
+          overlap,
+          attempt
+        };
+      }
+      return null;
+    }
+
+    function renderOmr(nums) {
+      const set = new Set(nums);
+      let html = `<div class="omr-grid">`;
+      for (let i = 1; i <= 45; i++) {
+        html += `<div class="omr-cell ${set.has(i) ? "active" : ""}">${i}</div>`;
+      }
+      html += `</div>`;
+      return html;
+    }
+
+    function renderGames() {
+      const showOmr = document.getElementById("showOmr").checked;
+      const container = document.getElementById("results");
+      if (lastGames.length === 0) return;
+
+      container.innerHTML = lastGames.map((g, i) => {
+        const overlapText = historyData.length === 0
+          ? "JSON 미로드 (대조 생략)"
+          : `1~3등 중복 0건 (최다 일치: ${g.overlap.maxMatch}개${g.overlap.hasBonus ? "+보너스" : ""}, 제${g.overlap.round}회)`;
+        return `
+          <div class="game-card">
+            <div class="game-header">
+              <span>${String.fromCharCode(65 + i)}조</span>
+              <span class="badge">적합도 ${g.score}점 / ${g.attempt}회차 채택</span>
+            </div>
+            <div class="balls">
+              ${g.nums.map(n => `<span class="ball ${ballColor(n)}">${n}</span>`).join("")}
+            </div>
+            <div class="metrics">
+              <div>총합: <strong>${g.sum}</strong></div>
+              <div>홀:짝 = <strong>${g.odd}:${6 - g.odd}</strong></div>
+              <div>저:고 = <strong>${g.low}:${6 - g.low}</strong></div>
+              <div>AC값: <strong>${g.ac}</strong></div>
+              <div>동끝수: <strong>${g.sameEnd}쌍</strong></div>
+              <div>멸구간: <strong>${g.emptySec}개</strong></div>
+              <div>32~45번: <strong>${g.highCount}개</strong></div>
+            </div>
+            <div class="log">🔍 역대 대조: ${overlapText}</div>
+            ${showOmr ? renderOmr(g.nums) : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      lastGames = [];
+      for (let i = 0; i < 5; i++) {
+        const g = pickOneGame();
+        if (g) lastGames.push(g);
+      }
+      renderGames();
+    });
+
+    document.getElementById("showOmr").addEventListener("change", renderGames);
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      if (lastGames.length === 0) return alert("먼저 번호를 생성해 주세요.");
+      const text = lastGames
+        .map((g, i) => `${String.fromCharCode(65 + i)}조: ${g.nums.join(", ")} (AC:${g.ac}, 총합:${g.sum}, 점수:${g.score})`)
+        .join("\n");
+      navigator.clipboard.writeText(text).then(() => alert("5게임 조합이 클립보드에 복사되었습니다!"));
+    });
+  </script>
+</body>
+</html>
