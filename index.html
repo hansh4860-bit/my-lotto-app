@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 분석 & 생성기 V2.1</title>
+  <title>AI 로또 분석 & 생성기 V2.2</title>
   <style>
     :root {
       --primary: #A50034;
@@ -12,6 +12,8 @@
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
+      --ok: #16a34a;
+      --wait: #2563eb;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; }
     body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
@@ -20,27 +22,38 @@
     header h1 { margin: 0 0 6px; font-size: 1.25rem; }
     header p { margin: 0; font-size: 0.85rem; color: var(--muted); }
     .card { background: var(--card); padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .card h2 { margin: 0 0 10px; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button, label.btn {
       background: var(--primary); color: #fff; border: none; border-radius: 8px;
-      padding: 10px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      padding: 10px 13px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
     }
     label.btn.secondary, button.secondary { background: #334155; }
+    button.outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: #dc2626; }
+    button.sm { padding: 6px 10px; font-size: 0.78rem; }
     input[type="file"] { display: none; }
-    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
-    .game-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; }
-    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; }
-    .balls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    .ball {
-      width: 36px; height: 36px; border-radius: 50%; display: inline-flex;
-      align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 0.95rem;
+    input[type="number"] {
+      width: 90px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem;
     }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .game-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: 0.92rem; gap: 8px; flex-wrap: wrap; }
+    .balls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+    .ball {
+      width: 34px; height: 34px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 0.9rem;
+    }
+    .ball.sm { width: 28px; height: 28px; font-size: 0.78rem; }
+    .ball.hit { outline: 3px solid #16a34a; outline-offset: 1px; }
+    .ball.bonus-hit { outline: 3px solid #f59e0b; outline-offset: 1px; }
+    .ball.dim { opacity: 0.38; }
     .b-yellow { background: #eab308; }
     .b-blue { background: #3b82f6; }
     .b-red { background: #ef4444; }
     .b-gray { background: #64748b; }
     .b-green { background: #22c55e; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; font-size: 0.8rem; background: #f8fafc; padding: 8px; border-radius: 8px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; font-size: 0.78rem; background: #f8fafc; padding: 8px; border-radius: 8px; }
     .log { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
     .omr-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; max-width: 210px; margin-top: 8px; }
     .omr-cell {
@@ -48,37 +61,74 @@
       border-radius: 4px; color: #64748b;
     }
     .omr-cell.active { background: #1e293b; color: #fff; border-color: #1e293b; font-weight: 700; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; background: #fef2f2; color: var(--primary); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; background: #fef2f2; color: var(--primary); font-weight: 700; }
+    .badge.wait { background: #eff6ff; color: var(--wait); }
+    .badge.win { background: #f0fdf4; color: var(--ok); }
+    .badge.lose { background: #f1f5f9; color: #64748b; }
+    .summary-bar { display: flex; flex-wrap: wrap; gap: 10px; background: #f8fafc; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
+    .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-top: 1px dashed var(--border); }
+    .purchase-row:first-of-type { border-top: none; }
+    .empty-msg { margin: 0; color: var(--muted); font-size: 0.88rem; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>🎱 AI 로또 분석 & 생성기 V2.1</h1>
-      <p>총합 기준 완화(100~170) 반영 + AC값·동끝수·멸구간 필터링 + 당첨금 희석 방지 + 역대 1~3등 대조 검증</p>
+      <h1>🎱 AI 로또 분석 & 생성기 V2.2</h1>
+      <p>총합(100~170)·AC값·동끝수·멸구간 + 생일 편중 회피 + 구매 내역 저장 & 자동 등수 채점</p>
     </header>
 
     <div class="card">
       <div class="controls">
-        <label class="btn secondary" for="jsonUpload">📂 lotto_history.json 업로드</label>
+        <label class="btn secondary" for="jsonUpload">📂 JSON 수동 업로드</label>
         <input type="file" id="jsonUpload" accept=".json" />
-        <button id="generateBtn">🚀 5게임 전략 추출하기</button>
+        <button id="generateBtn">🚀 5게임 추출</button>
+        <button id="savePurchaseBtn" class="outline">💾 구매 내역 저장</button>
         <button id="copyBtn" class="secondary">📋 전체 복사</button>
-        <label style="font-size:0.85rem;"><input type="checkbox" id="showOmr" /> OMR 용지 보기</label>
+        <label style="font-size:0.84rem;"><input type="checkbox" id="showOmr" /> OMR</label>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; font-size:0.84rem;">
+        <span>저장 대상 회차:</span>
+        <input type="number" id="targetRound" min="1" placeholder="자동" />
+        <span style="color:var(--muted);">(추첨 후 자동 채점됩니다)</span>
       </div>
       <div id="status" class="status">⏳ 최신 데이터 자동 불러오는 중...</div>
     </div>
 
     <div id="results" class="card">
-      <p style="margin:0; color:#64748b; font-size:0.9rem;">상단의 <strong>[5게임 전략 추출하기]</strong> 버튼을 눌러 조합과 단계별 검증 로그를 확인하세요.</p>
+      <p class="empty-msg">상단의 <strong>[🚀 5게임 추출]</strong> 버튼을 눌러 조합을 생성하세요.</p>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>🧾 내 구매 내역 & 자동 채점</span>
+        <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
+      </h2>
+      <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
+      <div id="purchaseList">
+        <p class="empty-msg">저장된 구매 내역이 없습니다. 위에서 5게임을 추출한 뒤 <strong>[💾 구매 내역 저장]</strong>을 눌러보세요.</p>
+      </div>
     </div>
   </div>
 
   <script>
+    const STORAGE_KEY = "my_lotto_purchases_v1";
     let historyData = [];
+    let historyMap = new Map();
     let lastGames = [];
 
-    // 페이지 열릴 때 lotto_history.json 자동 로드
+    function updateHistoryMap() {
+      historyMap = new Map();
+      for (const d of historyData) {
+        historyMap.set(Number(d.drwNo), d);
+      }
+      if (historyData.length > 0) {
+        const latestNo = Math.max(...historyData.map(d => Number(d.drwNo)));
+        const input = document.getElementById("targetRound");
+        if (!input.value) input.value = latestNo + 1;
+      }
+    }
+
     async function autoLoadHistory() {
       const statusEl = document.getElementById("status");
       try {
@@ -87,14 +137,17 @@
         const parsed = await res.json();
         if (Array.isArray(parsed) && parsed.length > 0) {
           historyData = parsed;
+          updateHistoryMap();
           const latest = historyData[historyData.length - 1];
           statusEl.textContent =
             `✅ 자동 동기화 완료: 총 ${historyData.length}회차 (최신 제${latest.drwNo}회: ${latest.numbers.join(", ")} + ${latest.bonus})`;
+          renderPurchases();
         } else {
           throw new Error("데이터 형식이 올바르지 않습니다.");
         }
       } catch (err) {
         statusEl.textContent = "ℹ️ 자동 로드 실패 (수동 JSON 업로드 가능)";
+        renderPurchases();
       }
     }
     window.addEventListener("DOMContentLoaded", autoLoadHistory);
@@ -108,8 +161,10 @@
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed)) throw new Error("배열 형식이 아닙니다.");
           historyData = parsed;
+          updateHistoryMap();
           document.getElementById("status").textContent =
-            `✅ 업로드 완료: 총 ${historyData.length}회차 데이터 로드됨 (역대 1~3등 중복 대조 활성)`;
+            `✅ 업로드 완료: 총 ${historyData.length}회차 데이터 로드됨`;
+          renderPurchases();
         } catch (err) {
           alert("JSON 파싱 실패: " + err.message);
         }
@@ -141,8 +196,7 @@
     }
 
     function countSameEnding(nums) {
-      const ends = nums.map(n => n % 10);
-      return 6 - new Set(ends).size;
+      return 6 - new Set(nums.map(n => n % 10)).size;
     }
 
     function countEmptySections(nums) {
@@ -177,7 +231,6 @@
 
       if (highCount === 0) score -= 20;
       else if (highCount === 1) score -= 8;
-
       if (ac < 7) score -= 15;
       if (sum < 100 || sum > 170) score -= 10;
       if (odd < 2 || odd > 4) score -= 8;
@@ -205,11 +258,7 @@
         if (historyData.length > 0 && overlap.maxMatch >= 5) continue;
 
         return {
-          nums,
-          sum,
-          odd,
-          low,
-          ac,
+          nums, sum, odd, low, ac,
           sameEnd: countSameEnding(nums),
           emptySec: countEmptySections(nums),
           highCount: nums.filter(n => n >= 32).length,
@@ -227,8 +276,7 @@
       for (let i = 1; i <= 45; i++) {
         html += `<div class="omr-cell ${set.has(i) ? "active" : ""}">${i}</div>`;
       }
-      html += `</div>`;
-      return html;
+      return html + `</div>`;
     }
 
     function renderGames() {
@@ -265,6 +313,110 @@
       }).join("");
     }
 
+    // ===== 구매 내역 localStorage 저장 & 자동 채점 =====
+    function loadPurchases() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePurchases(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function evaluateGame(nums, draw) {
+      if (!draw) return { rank: 0, label: "추첨 대기", cls: "wait", matchCount: 0, bonusHit: false };
+      const winSet = new Set(draw.numbers);
+      const matchCount = nums.filter(n => winSet.has(n)).length;
+      const bonusHit = nums.includes(draw.bonus);
+
+      if (matchCount === 6) return { rank: 1, label: "🎉 1등 당첨!", cls: "win", matchCount, bonusHit };
+      if (matchCount === 5 && bonusHit) return { rank: 2, label: "🎉 2등 당첨!", cls: "win", matchCount, bonusHit };
+      if (matchCount === 5) return { rank: 3, label: "🎉 3등 당첨!", cls: "win", matchCount, bonusHit };
+      if (matchCount === 4) return { rank: 4, label: "✨ 4등 (5만원)", cls: "win", matchCount, bonusHit };
+      if (matchCount === 3) return { rank: 5, label: "✨ 5등 (5천원)", cls: "win", matchCount, bonusHit };
+      return { rank: -1, label: `낙첨 (${matchCount}개 일치)`, cls: "lose", matchCount, bonusHit };
+    }
+
+    function renderPurchases() {
+      const list = loadPurchases();
+      const container = document.getElementById("purchaseList");
+      const summaryEl = document.getElementById("purchaseSummary");
+
+      if (list.length === 0) {
+        summaryEl.style.display = "none";
+        container.innerHTML = `<p class="empty-msg">저장된 구매 내역이 없습니다. 위에서 5게임을 추출한 뒤 <strong>[💾 구매 내역 저장]</strong>을 눌러보세요.</p>`;
+        return;
+      }
+
+      let totalGames = 0;
+      let winCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      let waitCount = 0;
+
+      const html = list.map((item) => {
+        const draw = historyMap.get(Number(item.round));
+        const winSet = draw ? new Set(draw.numbers) : null;
+        const rowsHtml = item.games.map((nums, idx) => {
+          totalGames++;
+          const res = evaluateGame(nums, draw);
+          if (res.rank >= 1 && res.rank <= 5) winCounts[res.rank]++;
+          else if (res.rank === 0) waitCount++;
+
+          const ballsHtml = nums.map(n => {
+            let extra = "";
+            if (draw) {
+              if (winSet.has(n)) extra = "hit";
+              else if (n === draw.bonus) extra = "bonus-hit";
+              else extra = "dim";
+            }
+            return `<span class="ball sm ${ballColor(n)} ${extra}">${n}</span>`;
+          }).join("");
+
+          return `
+            <div class="purchase-row">
+              <div class="balls" style="margin:0;">
+                <strong style="font-size:0.8rem; width:26px;">${String.fromCharCode(65 + idx)}조</strong>
+                ${ballsHtml}
+              </div>
+              <span class="badge ${res.cls}">${res.label}</span>
+            </div>
+          `;
+        }).join("");
+
+        const drawInfo = draw
+          ? `당첨번호: ${draw.numbers.join(", ")} + 보너스 ${draw.bonus}`
+          : "아직 추첨 결과가 업데이트되지 않았습니다.";
+
+        return `
+          <div class="game-card">
+            <div class="game-header">
+              <span>제${item.round}회 구매 (${item.savedAt})</span>
+              <button class="outline sm" onclick="deletePurchase('${item.id}')">삭제</button>
+            </div>
+            <div class="log" style="margin:0 0 8px;">${drawInfo}</div>
+            ${rowsHtml}
+          </div>
+        `;
+      }).join("");
+
+      summaryEl.style.display = "flex";
+      summaryEl.innerHTML = `
+        <span>총 구매: <strong>${totalGames}게임</strong> (${(totalGames * 1000).toLocaleString()}원)</span>
+        <span>대기: <strong>${waitCount}</strong></span>
+        <span>당첨: <strong>1등(${winCounts[1]}) 2등(${winCounts[2]}) 3등(${winCounts[3]}) 4등(${winCounts[4]}) 5등(${winCounts[5]})</strong></span>
+      `;
+      container.innerHTML = html;
+    }
+
+    window.deletePurchase = function(id) {
+      const filtered = loadPurchases().filter(item => item.id !== id);
+      savePurchases(filtered);
+      renderPurchases();
+    };
+
     document.getElementById("generateBtn").addEventListener("click", () => {
       lastGames = [];
       for (let i = 0; i < 5; i++) {
@@ -272,6 +424,32 @@
         if (g) lastGames.push(g);
       }
       renderGames();
+    });
+
+    document.getElementById("savePurchaseBtn").addEventListener("click", () => {
+      if (lastGames.length === 0) return alert("먼저 [🚀 5게임 추출]을 눌러 번호를 생성해 주세요.");
+      const roundVal = Number(document.getElementById("targetRound").value);
+      if (!roundVal || roundVal < 1) return alert("저장할 회차 번호를 입력해 주세요.");
+
+      const list = loadPurchases();
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+      list.unshift({
+        id: String(Date.now()),
+        round: roundVal,
+        savedAt: dateStr,
+        games: lastGames.map(g => g.nums)
+      });
+      savePurchases(list);
+      renderPurchases();
+      alert(`제${roundVal}회 구매 내역(${lastGames.length}게임)이 저장되었습니다!`);
+    });
+
+    document.getElementById("clearPurchasesBtn").addEventListener("click", () => {
+      if (confirm("저장된 모든 구매 내역을 삭제할까요?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderPurchases();
+      }
     });
 
     document.getElementById("showOmr").addEventListener("change", renderGames);
