@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 전략 센터 V4.3</title>
+  <title>AI 로또 전략 센터 V4.4</title>
   <style>
     :root {
       --primary: #A50034;
@@ -46,6 +46,7 @@
       background: #f8fafc; border: 1px solid var(--border); padding: 7px 10px; border-radius: 10px;
     }
     .latest-draw-label { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
+    .latest-prize-label { font-size: 0.66rem; font-weight: 700; color: var(--primary); }
 
     /* 상단 KPI 요약 바 */
     .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -115,6 +116,7 @@
 
     /* 3D 입체 광택 로또 볼 */
     .balls { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .balls.tight { gap: 3px; flex-wrap: nowrap; }
     .ball {
       width: 31px; height: 31px; border-radius: 50%; display: inline-flex;
       align-items: center; justify-content: center; font-weight: 800; color: #fff;
@@ -122,7 +124,7 @@
       box-shadow: inset -3px -4px 6px rgba(0,0,0,0.22), inset 2px 3px 5px rgba(255,255,255,0.42), 0 2px 4px rgba(0,0,0,0.14);
     }
     .ball.sm { width: 25px; height: 25px; font-size: 0.7rem; }
-    .ball.xs { width: 22px; height: 22px; font-size: 0.65rem; }
+    .ball.xs { width: 22px; height: 22px; font-size: 0.64rem; }
     .ball.hit { outline: 2.5px solid #16a34a; outline-offset: 1.5px; }
     .ball.bonus-hit { outline: 2.5px solid #f59e0b; outline-offset: 1.5px; }
     .ball.dim { opacity: 0.3; }
@@ -164,16 +166,13 @@
       background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;
       padding: 7px 9px; font-size: 0.72rem; color: #166534; margin-bottom: 6px; line-height: 1.5;
     }
-
-    /* 오른쪽 탭 UI */
-    .tab-bar { display: flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 8px; margin-bottom: 9px; }
-    .tab-btn {
-      flex: 1; background: transparent; color: var(--muted); border: none; border-radius: 6px;
-      padding: 6px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    .legend-row {
+      display: flex; align-items: center; gap: 10px; font-size: 0.68rem; color: var(--muted);
+      margin-bottom: 6px; font-weight: 600;
     }
-    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
+    .legend-dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; vertical-align: middle;
+    }
 
     /* 통계 차트 & 최근 추세 */
     .chart-bars { display: grid; gap: 5px; }
@@ -182,13 +181,13 @@
     .bar-fill { height: 100%; border-radius: 999px; }
 
     .hot-cold { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px; }
-    .hc-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 7px; }
-    .hc-title { font-size: 0.68rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .hc-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 7px 6px; }
+    .hc-title { font-size: 0.67rem; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
 
-    .trend-list { display: grid; gap: 4px; margin-top: 8px; }
+    .trend-list { display: grid; gap: 4px; margin-top: 2px; }
     .trend-row {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.72rem; background: #f8fafc; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 4px;
+      font-size: 0.71rem; background: #f8fafc; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--border);
     }
 
     .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--border); }
@@ -220,13 +219,14 @@
     <!-- 1. 프로 헤더 + 최신 회차 3D 볼 -->
     <header class="hero">
       <div class="hero-left">
-        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.3</span>
+        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.4</span>
         <h1>AI 로또 전략 센터</h1>
         <span class="hero-sub">GitHub Actions 무인 업데이트 · 분산 커버링 & 수익률(ROI) 트래커</span>
       </div>
       <div class="latest-draw-box">
         <span class="latest-draw-label" id="heroLatestLabel">최신 당첨번호 로딩 중...</span>
         <div class="balls" id="heroLatestBalls"></div>
+        <span class="latest-prize-label" id="heroLatestPrize" style="display:none;"></span>
       </div>
     </header>
 
@@ -310,6 +310,10 @@
           <div id="winRoundsBox" class="win-rounds-box" style="display:none;"></div>
           <div id="winPatternBox" class="win-box" style="display:none;"></div>
           <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
+          <div class="legend-row">
+            <span><i class="legend-dot" style="border:2.5px solid #16a34a;"></i>당첨번호 일치</span>
+            <span><i class="legend-dot" style="border:2.5px solid #f59e0b;"></i>보너스 번호 일치</span>
+          </div>
           <div id="purchaseList">
             <p class="empty-msg">저장된 구매 내역이 없습니다.</p>
           </div>
@@ -317,39 +321,32 @@
         </div>
       </div>
 
-      <!-- 오른쪽: 탭 전환 패널 (심층 통계 / 최근 10회 추세) -->
+      <!-- 오른쪽: 심층 통계 + 최근 10회 추세 세로 동시 표시 -->
       <div class="col">
         <div class="card">
-          <div class="tab-bar">
-            <button class="tab-btn active" onclick="switchTab('stats', this)">📊 심층 통계</button>
-            <button class="tab-btn" onclick="switchTab('trend', this)">📈 최근 10회 추세</button>
-          </div>
-
-          <!-- 탭 1: 심층 통계 -->
-          <div id="tab-stats" class="tab-pane active">
-            <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:6px;">역대 번호대별 출현 비중</div>
-            <div id="sectionChart" class="chart-bars"></div>
-            <div class="hot-cold">
-              <div class="hc-box">
-                <div class="hc-title">🔥 역대 최다 TOP 5</div>
-                <div id="hotBalls" class="balls"></div>
-              </div>
-              <div class="hc-box">
-                <div class="hc-title">❄️ 역대 최소 TOP 5</div>
-                <div id="coldBalls" class="balls"></div>
-              </div>
+          <h2 class="card-title"><span>📊 심층 통계</span></h2>
+          <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:6px;">역대 번호대별 출현 비중</div>
+          <div id="sectionChart" class="chart-bars"></div>
+          <div class="hot-cold">
+            <div class="hc-box">
+              <div class="hc-title">🔥 역대 최다 TOP 5</div>
+              <div id="hotBalls" class="balls tight"></div>
             </div>
-            <div class="hc-box" style="margin-top:8px;">
-              <div class="hc-title">⏳ 최근 15회 이상 장기 미출현 번호</div>
-              <div id="missingBalls" class="balls"></div>
+            <div class="hc-box">
+              <div class="hc-title">❄️ 역대 최소 TOP 5</div>
+              <div id="coldBalls" class="balls tight"></div>
             </div>
           </div>
-
-          <!-- 탭 2: 최근 10회 추세 -->
-          <div id="tab-trend" class="tab-pane">
-            <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:4px;">최근 10회차 추첨 합계 & 홀짝 추이</div>
-            <div id="trendList" class="trend-list"></div>
+          <div class="hc-box" style="margin-top:8px;">
+            <div class="hc-title">⏳ 최근 15회 이상 장기 미출현 번호</div>
+            <div id="missingBalls" class="balls"></div>
           </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title"><span>📈 최근 10회 추세</span></h2>
+          <div style="font-size:0.72rem; color:var(--muted); margin-bottom:6px;">회차별 당첨번호 · 합계 · 홀짝 비율</div>
+          <div id="trendList" class="trend-list"></div>
         </div>
       </div>
     </div>
@@ -369,7 +366,6 @@
 
   <script>
     const STORAGE_KEY = "my_lotto_purchases_v1";
-    // 등수별 기준 당첨금 (4·5등 고정, 1~3등은 기본 추정치)
     const PRIZE_TABLE = {
       1: 2000000000,
       2: 50000000,
@@ -383,19 +379,20 @@
     let lastGames = [];
     let learnedWinStats = null;
 
-    window.switchTab = (name, btn) => {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById(`tab-${name}`).classList.add("active");
-    };
-
     function ballColor(n) {
       if (n <= 10) return "b-yellow";
       if (n <= 20) return "b-blue";
       if (n <= 30) return "b-red";
       if (n <= 40) return "b-gray";
       return "b-green";
+    }
+
+    function formatEok(won) {
+      if (!won || won <= 0) return "";
+      const eok = Math.floor(won / 100000000);
+      const man = Math.floor((won % 100000000) / 10000);
+      if (eok > 0) return `약 ${eok}억${man > 0 ? " " + man.toLocaleString() + "만" : ""}원`;
+      return `${won.toLocaleString()}원`;
     }
 
     function updateHistoryDashboard() {
@@ -408,6 +405,15 @@
       document.getElementById("heroLatestBalls").innerHTML =
         latest.numbers.map(n => `<span class="ball sm ${ballColor(n)}">${n}</span>`).join("") +
         `<span class="plus-sign">+</span><span class="ball sm ${ballColor(latest.bonus)}">${latest.bonus}</span>`;
+
+      const prizeEl = document.getElementById("heroLatestPrize");
+      if (latest.firstPrize && latest.firstPrize > 0) {
+        prizeEl.style.display = "inline";
+        const winnerTxt = latest.firstWinners ? ` (${latest.firstWinners}명)` : "";
+        prizeEl.textContent = `1등 ${formatEok(latest.firstPrize)}${winnerTxt}`;
+      } else {
+        prizeEl.style.display = "none";
+      }
 
       document.getElementById("kpiTotal").textContent = `${historyData.length.toLocaleString()}회차`;
       const roundInput = document.getElementById("targetRound");
@@ -422,9 +428,9 @@
         const odd = d.numbers.filter(n => n % 2 === 1).length;
         return `
           <div class="trend-row">
-            <strong>제${d.drwNo}회</strong>
-            <div class="balls">${d.numbers.map(n => `<span class="ball xs ${ballColor(n)}">${n}</span>`).join("")}</div>
-            <span style="color:var(--muted);">합 ${sum} · ${odd}:${6-odd}</span>
+            <strong>${d.drwNo}회</strong>
+            <div class="balls tight">${d.numbers.map(n => `<span class="ball xs ${ballColor(n)}">${n}</span>`).join("")}</div>
+            <span style="color:var(--muted); white-space:nowrap;">합 ${sum} · ${odd}:${6-odd}</span>
           </div>
         `;
       }).join("");
@@ -455,9 +461,9 @@
       const ranked = Array.from({ length: 45 }, (_, i) => ({ n: i + 1, c: freq[i + 1] }))
         .sort((a, b) => b.c - a.c);
       document.getElementById("hotBalls").innerHTML = ranked.slice(0, 5)
-        .map(x => `<span class="ball sm ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
+        .map(x => `<span class="ball xs ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
       document.getElementById("coldBalls").innerHTML = ranked.slice(-5).reverse()
-        .map(x => `<span class="ball sm ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
+        .map(x => `<span class="ball xs ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
 
       const recent15Set = new Set();
       historyData.slice(-15).forEach(d => d.numbers.forEach(n => recent15Set.add(n)));
@@ -622,7 +628,8 @@
       const winSet = new Set(draw.numbers);
       const match = nums.filter(n => winSet.has(n)).length;
       const bonus = nums.includes(draw.bonus);
-      if (match === 6) return { rank: 1, label: "🎉 1등!", cls: "win", prize: PRIZE_TABLE[1] };
+      const firstAmt = (draw.firstPrize && draw.firstPrize > 0) ? draw.firstPrize : PRIZE_TABLE[1];
+      if (match === 6) return { rank: 1, label: "🎉 1등!", cls: "win", prize: firstAmt };
       if (match === 5 && bonus) return { rank: 2, label: "🎉 2등!", cls: "win", prize: PRIZE_TABLE[2] };
       if (match === 5) return { rank: 3, label: "🎉 3등!", cls: "win", prize: PRIZE_TABLE[3] };
       if (match === 4) return { rank: 4, label: "✨ 4등(5만)", cls: "win", prize: PRIZE_TABLE[4] };
@@ -700,7 +707,6 @@
       const settledInvest = settledGames * 1000;
       const roiPct = settledInvest > 0 ? Math.round((totalPrize / settledInvest) * 100) : 0;
 
-      // 상단 KPI 및 ROI 패널 업데이트
       document.getElementById("kpiMyStats").textContent = `${total} / ${wait}`;
       document.getElementById("kpiRoi").textContent = `${roiPct}%`;
       document.getElementById("kpiRoiSub").textContent = `투자 ${totalInvest.toLocaleString()}원 / 당첨 ${totalPrize.toLocaleString()}원`;
@@ -712,7 +718,6 @@
       roiPctEl.textContent = `${roiPct}%`;
       roiPctEl.className = `roi-val ${roiPct >= 100 ? "plus" : "minus"}`;
 
-      // 당첨 차수 누적 목록 표시
       if (winRoundMap.size > 0) {
         const sortedRounds = Array.from(winRoundMap.entries()).sort((a, b) => b[0] - a[0]);
         winRoundsBoxEl.style.display = "block";
