@@ -34,7 +34,7 @@ def create_session() -> requests.Session:
 
 
 def fetch_via_api(session: requests.Session, drw_no: int) -> Optional[Dict]:
-    """1차 시도: 동행복권 공식 JSON API 호출"""
+    """1차 시도: 동행복권 공식 JSON API 호출 (1등 당첨금·당첨자 수 포함)"""
     url = API_URL.format(drw_no)
     try:
         res = session.get(url, timeout=8, verify=VERIFY_SSL)
@@ -50,11 +50,15 @@ def fetch_via_api(session: requests.Session, drw_no: int) -> Optional[Dict]:
                 int(data["drwtNo1"]), int(data["drwtNo2"]), int(data["drwtNo3"]),
                 int(data["drwtNo4"]), int(data["drwtNo5"]), int(data["drwtNo6"]),
             ])
+            first_prize = int(data.get("firstWinamnt", 0))
+            first_winners = int(data.get("firstPrzwnerCo", 0))
             return {
                 "drwNo": int(data["drwNo"]),
                 "date": data["drwNoDate"],
                 "numbers": nums,
                 "bonus": int(data["bnusNo"]),
+                "firstPrize": first_prize,
+                "firstWinners": first_winners,
             }
         return None
     except Exception as e:
@@ -62,8 +66,30 @@ def fetch_via_api(session: requests.Session, drw_no: int) -> Optional[Dict]:
         return None
 
 
+def parse_korean_money(text: str) -> int:
+    """'23억 1,234만원' 또는 '2,312,345,678원' 형태를 정수(원)로 변환"""
+    if not text:
+        return 0
+    clean = text.replace(",", "").replace(" ", "")
+    total = 0
+
+    eok_m = re.search(r"(\d+)억", clean)
+    if eok_m:
+        total += int(eok_m.group(1)) * 100_000_000
+
+    man_m = re.search(r"(\d+)만", clean)
+    if man_m:
+        total += int(man_m.group(1)) * 10_000
+
+    if total > 0:
+        return total
+
+    raw_m = re.search(r"(\d+)원", clean)
+    return int(raw_m.group(1)) if raw_m else 0
+
+
 def fetch_via_naver(session: requests.Session, drw_no: int) -> Optional[Dict]:
-    """2차 시도: 네이버 검색 결과 HTML에서 정확한 'N회차 (YYYY.MM.DD.)'가 일치할 때만 파싱"""
+    """2차 시도: 네이버 검색 결과 HTML에서 번호 + 1등 당첨금/당첨자 수 파싱"""
     query = urllib.parse.quote(f"로또 {drw_no}회 당첨번호")
     url = NAVER_SEARCH_URL.format(query)
     try:
@@ -79,7 +105,7 @@ def fetch_via_naver(session: requests.Session, drw_no: int) -> Optional[Dict]:
 
         draw_date = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}"
 
-        # 당첨번호 영역 추출 (winning_number / bonus_number)
+        # 당첨번호 영역 추출
         win_block = re.search(r'class="winning_number"(.*?)</div>', html, re.DOTALL)
         bonus_block = re.search(r'class="bonus_number"(.*?)</div>', html, re.DOTALL)
 
@@ -90,16 +116,32 @@ def fetch_via_naver(session: requests.Session, drw_no: int) -> Optional[Dict]:
         win_nums = [int(n) for n in re.findall(r'class="ball[^"]*">(\d+)</span>', win_block.group(1))]
         bonus_nums = [int(n) for n in re.findall(r'class="ball[^"]*">(\d+)</span>', bonus_block.group(1))]
 
-        if len(win_nums) == 6 and len(bonus_nums) == 1:
-            return {
-                "drwNo": drw_no,
-                "date": draw_date,
-                "numbers": sorted(win_nums),
-                "bonus": bonus_nums[0],
-            }
+        if len(win_nums) != 6 or len(bonus_nums) != 1:
+            print(f"  [NAVER 스킵] 제{drw_no}회: 번호 개수 불일치")
+            return None
 
-        print(f"  [NAVER 스킵] 제{drw_no}회: 번호 개수 불일치 (win={len(win_nums)}, bonus={len(bonus_nums)})")
-        return None
+        # 1등 당첨금 및 당첨자 수 추출 (옵션: 없으면 0으로 안전 저장)
+        first_prize = 0
+        first_winners = 0
+
+        prize_text_match = re.search(r"1등\s*당첨금[^<]{0,20}<[^>]*>([^<]+)", html)
+        if not prize_text_match:
+            prize_text_match = re.search(r"(\d+억\s*[\d,]*만?\s*원|[\d,]{7,}원)", html)
+        if prize_text_match:
+            first_prize = parse_korean_money(prize_text_match.group(1))
+
+        winner_match = re.search(r"1등\s*당첨[^\d]{0,15}(\d+)\s*명", html)
+        if winner_match:
+            first_winners = int(winner_match.group(1))
+
+        return {
+            "drwNo": drw_no,
+            "date": draw_date,
+            "numbers": sorted(win_nums),
+            "bonus": bonus_nums[0],
+            "firstPrize": first_prize,
+            "firstWinners": first_winners,
+        }
     except Exception as e:
         print(f"  [NAVER 경고] 제{drw_no}회 실패: {e}")
         return None
@@ -114,7 +156,10 @@ def fetch_single_draw(session: requests.Session, drw_no: int) -> Optional[Dict]:
 
         result = fetch_via_naver(session, drw_no)
         if result:
-            print(f"  [NAVER 성공] 제{drw_no}회 수집 완료 -> {result['numbers']} + {result['bonus']}")
+            print(
+                f"  [NAVER 성공] 제{drw_no}회 -> {result['numbers']} + {result['bonus']} "
+                f"(1등: {result['firstPrize']:,}원 / {result['firstWinners']}명)"
+            )
             return result
 
         if attempt < MAX_RETRIES:
