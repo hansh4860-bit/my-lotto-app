@@ -2,16 +2,17 @@ import json
 import os
 import re
 import time
+import urllib.parse
 from typing import Dict, List, Optional
 import requests
 import urllib3
 
 DATA_FILE = "lotto_history.json"
 API_URL = "https://www.dhlottery.co.kr/common.do?method=getLottoNumber&drwNo={}"
-WEB_URL = "https://www.dhlottery.co.kr/gameResult.do?method=byWin&drwNo={}"
-REQUEST_DELAY_SEC = 0.2
+NAVER_SEARCH_URL = "https://search.naver.com/search.naver?query={}"
+REQUEST_DELAY_SEC = 0.3
 SAVE_INTERVAL = 50
-MAX_RETRIES = 3
+MAX_RETRIES = 2
 VERIFY_SSL = True
 
 if not VERIFY_SSL:
@@ -28,7 +29,6 @@ def create_session() -> requests.Session:
         ),
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json,*/*;q=0.8",
         "Accept-Language": "ko-KR,ko;q=0.9,en-US;q=0.8",
-        "Referer": "https://www.dhlottery.co.kr/gameResult.do?method=byWin",
     })
     return session
 
@@ -37,7 +37,7 @@ def fetch_via_api(session: requests.Session, drw_no: int) -> Optional[Dict]:
     """1차 시도: 동행복권 공식 JSON API 호출"""
     url = API_URL.format(drw_no)
     try:
-        res = session.get(url, timeout=10, verify=VERIFY_SSL)
+        res = session.get(url, timeout=8, verify=VERIFY_SSL)
         res.raise_for_status()
         text = res.text.strip()
         if not text.startswith("{"):
@@ -56,41 +56,40 @@ def fetch_via_api(session: requests.Session, drw_no: int) -> Optional[Dict]:
                 "numbers": nums,
                 "bonus": int(data["bnusNo"]),
             }
-        print(f"  [API 알림] 제{drw_no}회: returnValue={data.get('returnValue')}")
         return None
     except Exception as e:
         print(f"  [API 경고] 제{drw_no}회 실패: {e}")
         return None
 
 
-def fetch_via_web_html(session: requests.Session, drw_no: int) -> Optional[Dict]:
-    """2차 시도: 동행복권 당첨결과 웹페이지 HTML에서 직접 정규식 파싱 (BeautifulSoup 불필요)"""
-    url = WEB_URL.format(drw_no)
+def fetch_via_naver(session: requests.Session, drw_no: int) -> Optional[Dict]:
+    """2차 시도: 네이버 검색 결과 HTML에서 당첨번호 파싱 (해외 IP 우회용)"""
+    query = urllib.parse.quote(f"로또 {drw_no}회 당첨번호")
+    url = NAVER_SEARCH_URL.format(query)
     try:
         res = session.get(url, timeout=10, verify=VERIFY_SSL)
         res.raise_for_status()
         html = res.text
 
-        # 해당 회차 번호가 페이지 제목/본문에 실제로 존재하는지 검증
-        round_match = re.search(r"<strong>(\d+)회</strong>", html)
-        if not round_match or int(round_match.group(1)) != drw_no:
+        # 실제로 요청한 회차(예: 1256회차)가 검색 결과에 포함되어 있는지 검증
+        if f"{drw_no}회차" not in html and f"{drw_no}회" not in html:
+            print(f"  [NAVER 스킵] 제{drw_no}회: 검색 결과에 회차 정보 없음")
             return None
 
-        # 추첨일 추출: (2026년 12월 26일 추첨)
-        date_match = re.search(r"\((\d{4})년\s*(\d{2})월\s*(\d{2})일\s*추첨\)", html)
-        if date_match:
-            draw_date = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}"
-        else:
-            draw_date = ""
+        # 추첨일 추출: (2026.12.26.) 형태
+        date_match = re.search(rf"{drw_no}회차\s*\((\d{{4}})\.(\d{{2}})\.(\d{{2}})\.\)", html)
+        draw_date = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}" if date_match else ""
 
-        # 당첨번호 6개 + 보너스번호 1개 추출
-        win_block = re.search(r'class="num win"(.*?)</div>', html, re.DOTALL)
-        bonus_block = re.search(r'class="num bonus"(.*?)</div>', html, re.DOTALL)
+        # 당첨번호 영역 추출 (winning_number / bonus_number)
+        win_block = re.search(r'class="winning_number"(.*?)</div>', html, re.DOTALL)
+        bonus_block = re.search(r'class="bonus_number"(.*?)</div>', html, re.DOTALL)
+
         if not win_block or not bonus_block:
+            print(f"  [NAVER 스킵] 제{drw_no}회: 당첨번호 HTML 영역 미발견")
             return None
 
-        win_nums = [int(n) for n in re.findall(r'ball_645[^>]*>(\d+)</span>', win_block.group(1))]
-        bonus_nums = [int(n) for n in re.findall(r'ball_645[^>]*>(\d+)</span>', bonus_block.group(1))]
+        win_nums = [int(n) for n in re.findall(r'class="ball[^"]*">(\d+)</span>', win_block.group(1))]
+        bonus_nums = [int(n) for n in re.findall(r'class="ball[^"]*">(\d+)</span>', bonus_block.group(1))]
 
         if len(win_nums) == 6 and len(bonus_nums) == 1:
             return {
@@ -99,23 +98,26 @@ def fetch_via_web_html(session: requests.Session, drw_no: int) -> Optional[Dict]
                 "numbers": sorted(win_nums),
                 "bonus": bonus_nums[0],
             }
+
+        print(f"  [NAVER 스킵] 제{drw_no}회: 번호 개수 불일치 (win={len(win_nums)}, bonus={len(bonus_nums)})")
         return None
     except Exception as e:
-        print(f"  [WEB 경고] 제{drw_no}회 HTML 파싱 실패: {e}")
+        print(f"  [NAVER 경고] 제{drw_no}회 실패: {e}")
         return None
 
 
 def fetch_single_draw(session: requests.Session, drw_no: int) -> Optional[Dict]:
     for attempt in range(1, MAX_RETRIES + 1):
-        # 1차: JSON API
+        # 1차: 동행복권 공식 API
         result = fetch_via_api(session, drw_no)
         if result:
+            print(f"  [API 성공] 제{drw_no}회 수집 완료")
             return result
 
-        # 2차: 웹페이지 HTML 직접 파싱
-        result = fetch_via_web_html(session, drw_no)
+        # 2차: 네이버 검색 결과 파싱
+        result = fetch_via_naver(session, drw_no)
         if result:
-            print(f"  [WEB 성공] 제{drw_no}회 HTML 파싱으로 수집 완료")
+            print(f"  [NAVER 성공] 제{drw_no}회 수집 완료 -> {result['numbers']} + {result['bonus']}")
             return result
 
         if attempt < MAX_RETRIES:
@@ -154,13 +156,8 @@ def collect_all_history() -> List[Dict]:
     existing_max = max(data_map.keys()) if data_map else 0
 
     session = create_session()
-    try:
-        session.get("https://www.dhlottery.co.kr/gameResult.do?method=byWin", timeout=10, verify=VERIFY_SSL)
-    except Exception as e:
-        print(f"[참고] 세션 쿠키 선방문 경고: {e}")
-
     print(f"최신 추첨 회차를 확인 중입니다... (기존 보유 최대: 제{existing_max}회)")
-    guess = existing_max if existing_max > 0 else 1256
+    guess = existing_max if existing_max > 0 else 1255
     latest_round = find_latest_round(session, guess)
     print(f"확인된 최신 회차: 제{latest_round}회 (기존 보유: {len(data_map)}회차)")
 
