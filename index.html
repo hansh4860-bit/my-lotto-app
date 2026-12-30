@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 전략 대시보드 V3.2</title>
+  <title>AI 로또 전략 대시보드 V3.3</title>
   <style>
     :root {
       --primary: #A50034;
@@ -82,6 +82,16 @@
     input[type="number"] {
       width: 72px; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
     }
+    .toggle-row {
+      display: flex; align-items: center; gap: 6px; margin-top: 7px;
+      font-size: 0.74rem; color: var(--text); font-weight: 600;
+      background: #f8fafc; border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px;
+    }
+    .rule-note {
+      font-size: 0.7rem; color: var(--muted); line-height: 1.45;
+      background: #f8fafc; border-radius: 8px; padding: 7px 9px; margin-top: 7px;
+      border-left: 3px solid #cbd5e1;
+    }
 
     /* 3D 입체 광택 로또 볼 */
     .balls { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
@@ -104,7 +114,7 @@
     /* 추출 결과 카드 */
     .game-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px; margin-top: 7px; background: #fafbfc; }
     .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; flex-wrap: wrap; font-size: 0.84rem; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 3px; font-size: 0.7rem; background: #fff; border: 1px solid var(--border); padding: 5px; border-radius: 6px; margin-top: 6px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 3px; font-size: 0.7rem; background: #fff; border: 1px solid var(--border); padding: 5px; border-radius: 6px; margin-top: 6px; }
     .log { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
     .badge { padding: 2px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; background: #fef2f2; color: var(--primary); }
     .badge.win { background: #f0fdf4; color: var(--ok); }
@@ -124,6 +134,7 @@
     .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--border); }
     .purchase-row:first-of-type { border-top: none; }
     .summary-bar { display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 6px 8px; border-radius: 6px; font-size: 0.74rem; margin-bottom: 6px; }
+    .win-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 7px 9px; font-size: 0.72rem; color: #166534; margin-bottom: 6px; }
     .empty-msg { margin: 0; color: var(--muted); font-size: 0.78rem; }
 
     /* 하단 구매 배너 (슬림화) */
@@ -149,7 +160,7 @@
     <!-- 1. 슬림 히어로 배너 -->
     <header class="hero">
       <div class="hero-left">
-        <span class="hero-badge">⚡ 실시간 자동 동기화 V3.2</span>
+        <span class="hero-badge">⚡ 실시간 자동 동기화 V3.3</span>
         <h1>🎱 AI 로또 전략 센터</h1>
       </div>
       <svg class="hero-svg" viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -179,12 +190,12 @@
         <div class="kpi-sub" id="kpiLatestNums">-</div>
       </div>
       <div class="kpi-card green">
-        <div class="kpi-label">필터 기준</div>
-        <div class="kpi-value">총합 100~170</div>
-        <div class="kpi-sub">AC 7~10 · 3연번 제외</div>
+        <div class="kpi-label">기본 추천 기준</div>
+        <div class="kpi-value">합계 100~170</div>
+        <div class="kpi-sub">3개 연속 제외 · 골고루 분산</div>
       </div>
       <div class="kpi-card slate">
-        <div class="kpi-label">구매 / 대기</div>
+        <div class="kpi-label">내 구매 / 대기</div>
         <div class="kpi-value" id="kpiMyStats">0 / 0</div>
       </div>
     </section>
@@ -195,7 +206,7 @@
       <div class="col">
         <div class="card">
           <h2 class="card-title">
-            <span>🚀 전략 조합 생성기</span>
+            <span>🚀 번호 추천 생성기</span>
             <span id="status" style="font-size:0.7rem; font-weight:600; color:var(--muted);">⏳ 동기화 중...</span>
           </h2>
           <div class="controls">
@@ -207,8 +218,16 @@
             <span>저장 회차:</span>
             <input type="number" id="targetRound" min="1" placeholder="자동" />
           </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="useWinPattern" />
+            <span>🏆 내 당첨 이력(5등 이상) 평균 합계·비율 참고해 추출</span>
+          </label>
+          <div class="rule-note">
+            <strong>추출 기준(직전 회차까지 반영):</strong><br/>
+            • 6개 합계 100~170 / 3개 연속 번호 제외 / 홀·짝·저·고 균형 / 숫자 간격 골고루(7 이상) / 과거 1~3등과 5개 이상 겹치는 조합 제외
+          </div>
           <div id="results" style="margin-top:6px;">
-            <p class="empty-msg"><strong>[🚀 5게임 추출]</strong>을 눌러 최적화된 조합을 확인하세요.</p>
+            <p class="empty-msg"><strong>[🚀 5게임 추출]</strong>을 눌러 번호를 확인하세요.</p>
           </div>
         </div>
       </div>
@@ -220,6 +239,7 @@
             <span>🧾 내 구매 내역 & 자동 채점</span>
             <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
           </h2>
+          <div id="winPatternBox" class="win-box" style="display:none;"></div>
           <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
           <div id="purchaseList">
             <p class="empty-msg">저장된 구매 내역이 없습니다.</p>
@@ -261,6 +281,7 @@
     let historyData = [];
     let historyMap = new Map();
     let lastGames = [];
+    let learnedWinStats = null; // 5등 이상 당첨된 내 조합들의 평균 패턴
 
     function ballColor(n) {
       if (n <= 10) return "b-yellow";
@@ -370,7 +391,10 @@
       return Math.max(0, score);
     }
 
-    function pickOneGame() {
+    function pickOneGame(useWinPattern) {
+      const minSum = (useWinPattern && learnedWinStats) ? Math.max(85, learnedWinStats.avgSum - 18) : 100;
+      const maxSum = (useWinPattern && learnedWinStats) ? Math.min(190, learnedWinStats.avgSum + 18) : 170;
+
       for (let attempt = 1; attempt <= 6000; attempt++) {
         const set = new Set();
         while (set.size < 6) set.add(Math.floor(Math.random() * 45) + 1);
@@ -380,7 +404,7 @@
         const low = nums.filter(n => n <= 22).length;
         const ac = calcAC(nums);
 
-        if (sum < 100 || sum > 170) continue;
+        if (sum < minSum || sum > maxSum) continue;
         if (odd < 2 || odd > 4) continue;
         if (low < 2 || low > 4) continue;
         if (has3Consecutive(nums)) continue;
@@ -393,9 +417,9 @@
           nums, sum, odd, low, ac,
           sameEnd: 6 - new Set(nums.map(n => n % 10)).size,
           emptySec: 5 - new Set(nums.map(n => Math.min(4, Math.floor((n - 1) / 10)))).size,
-          highCount: nums.filter(n => n >= 32).length,
           score: scoreCombo(nums),
-          overlap, attempt
+          overlap, attempt,
+          patternApplied: Boolean(useWinPattern && learnedWinStats)
         };
       }
       return null;
@@ -408,21 +432,22 @@
       container.innerHTML = lastGames.map((g, i) => {
         const overlapText = historyData.length === 0
           ? "데이터 대기 중"
-          : `역대 1~3등 중복 0건 (최다 ${g.overlap.maxMatch}개${g.overlap.hasBonus ? "+B" : ""}, 제${g.overlap.round}회)`;
+          : `역대 1~3등과 최다 ${g.overlap.maxMatch}개${g.overlap.hasBonus ? "+보너스" : ""} 일치 (제${g.overlap.round}회)`;
+        const badgeText = g.patternApplied ? `균형 ${g.score}점 · 당첨패턴 반영` : `균형 ${g.score}점`;
         return `
           <div class="game-card">
             <div class="game-header">
               <strong>${String.fromCharCode(65 + i)}조</strong>
-              <span class="badge">적합도 ${g.score}점 · ${g.attempt}회차 채택</span>
+              <span class="badge">${badgeText}</span>
             </div>
             <div class="balls">${g.nums.map(n => `<span class="ball ${ballColor(n)}">${n}</span>`).join("")}</div>
             <div class="metrics">
-              <div>총합 <strong>${g.sum}</strong></div>
+              <div>합계 <strong>${g.sum}</strong></div>
               <div>홀:짝 <strong>${g.odd}:${6-g.odd}</strong></div>
               <div>저:고 <strong>${g.low}:${6-g.low}</strong></div>
-              <div>AC <strong>${g.ac}</strong></div>
-              <div>동끝수 <strong>${g.sameEnd}</strong></div>
-              <div>멸구간 <strong>${g.emptySec}</strong></div>
+              <div>간격고름 <strong>${g.ac}</strong></div>
+              <div>같은끝수 <strong>${g.sameEnd}</strong></div>
+              <div>빈구간 <strong>${g.emptySec}</strong></div>
             </div>
             <div class="log">🔍 ${overlapText}</div>
           </div>
@@ -445,29 +470,39 @@
       if (match === 5) return { rank: 3, label: "🎉 3등!", cls: "win" };
       if (match === 4) return { rank: 4, label: "✨ 4등", cls: "win" };
       if (match === 3) return { rank: 5, label: "✨ 5등", cls: "win" };
-      return { rank: -1, label: `낙첨(${match})`, cls: "lose" };
+      return { rank: -1, label: `낙첨(${match}개)`, cls: "lose" };
     }
 
     function renderPurchases() {
       const list = loadPurchases();
       const container = document.getElementById("purchaseList");
       const summaryEl = document.getElementById("purchaseSummary");
+      const winBoxEl = document.getElementById("winPatternBox");
+      learnedWinStats = null;
+
       if (list.length === 0) {
         summaryEl.style.display = "none";
+        winBoxEl.style.display = "none";
         document.getElementById("kpiMyStats").textContent = "0 / 0";
         container.innerHTML = `<p class="empty-msg">저장된 구매 내역이 없습니다.</p>`;
         return;
       }
 
       let total = 0, wait = 0, wins = { 1:0, 2:0, 3:0, 4:0, 5:0 };
+      const winGames = [];
+
       const html = list.map(item => {
         const draw = historyMap.get(Number(item.round));
         const winSet = draw ? new Set(draw.numbers) : null;
         const rows = item.games.map(nums => {
           total++;
           const r = evaluateGame(nums, draw);
-          if (r.rank >= 1) wins[r.rank]++;
-          else if (r.rank === 0) wait++;
+          if (r.rank >= 1) {
+            wins[r.rank]++;
+            winGames.push(nums);
+          } else if (r.rank === 0) {
+            wait++;
+          }
           const balls = nums.map(n => {
             let ex = "";
             if (draw) ex = winSet.has(n) ? "hit" : (n === draw.bonus ? "bonus-hit" : "dim");
@@ -486,6 +521,16 @@
         `;
       }).join("");
 
+      if (winGames.length > 0) {
+        const avgSum = Math.round(winGames.reduce((acc, g) => acc + g.reduce((a, b) => a + b, 0), 0) / winGames.length);
+        const avgOdd = (winGames.reduce((acc, g) => acc + g.filter(n => n % 2 === 1).length, 0) / winGames.length).toFixed(1);
+        learnedWinStats = { count: winGames.length, avgSum, avgOdd };
+        winBoxEl.style.display = "block";
+        winBoxEl.innerHTML = `<strong>🏆 기억된 당첨 조합 패턴 (${winGames.length}건):</strong> 평균 합계 <strong>${avgSum}</strong> · 평균 홀수 <strong>${avgOdd}개</strong> (왼쪽 체크박스로 참고 추출 가능)`;
+      } else {
+        winBoxEl.style.display = "none";
+      }
+
       document.getElementById("kpiMyStats").textContent = `${total} / ${wait}`;
       summaryEl.style.display = "flex";
       summaryEl.innerHTML = `<span>총 ${total}게임 (${(total*1000).toLocaleString()}원)</span><span>당첨: 1(${wins[1]}) 2(${wins[2]}) 3(${wins[3]}) 4(${wins[4]}) 5(${wins[5]})</span>`;
@@ -498,9 +543,10 @@
     };
 
     document.getElementById("generateBtn").addEventListener("click", () => {
+      const useWinPattern = document.getElementById("useWinPattern").checked;
       lastGames = [];
       for (let i = 0; i < 5; i++) {
-        const g = pickOneGame();
+        const g = pickOneGame(useWinPattern);
         if (g) lastGames.push(g);
       }
       renderGames();
