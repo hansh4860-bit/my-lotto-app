@@ -63,7 +63,7 @@ def fetch_via_api(session: requests.Session, drw_no: int) -> Optional[Dict]:
 
 
 def fetch_via_naver(session: requests.Session, drw_no: int) -> Optional[Dict]:
-    """2차 시도: 네이버 검색 결과 HTML에서 당첨번호 파싱 (해외 IP 우회용)"""
+    """2차 시도: 네이버 검색 결과 HTML에서 정확한 'N회차 (YYYY.MM.DD.)'가 일치할 때만 파싱"""
     query = urllib.parse.quote(f"로또 {drw_no}회 당첨번호")
     url = NAVER_SEARCH_URL.format(query)
     try:
@@ -71,14 +71,13 @@ def fetch_via_naver(session: requests.Session, drw_no: int) -> Optional[Dict]:
         res.raise_for_status()
         html = res.text
 
-        # 실제로 요청한 회차(예: 1256회차)가 검색 결과에 포함되어 있는지 검증
-        if f"{drw_no}회차" not in html and f"{drw_no}회" not in html:
-            print(f"  [NAVER 스킵] 제{drw_no}회: 검색 결과에 회차 정보 없음")
+        # 엄격한 검증: '1256회차 (2026.12.26.)' 형태로 정확한 회차와 추첨일이 함께 있어야 통과
+        date_match = re.search(rf"{drw_no}회차\s*\((\d{{4}})\.(\d{{2}})\.(\d{{2}})\.\)", html)
+        if not date_match:
+            print(f"  [NAVER 스킵] 제{drw_no}회: 확정된 '{drw_no}회차 (YYYY.MM.DD.)' 위젯 없음")
             return None
 
-        # 추첨일 추출: (2026.12.26.) 형태
-        date_match = re.search(rf"{drw_no}회차\s*\((\d{{4}})\.(\d{{2}})\.(\d{{2}})\.\)", html)
-        draw_date = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}" if date_match else ""
+        draw_date = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}"
 
         # 당첨번호 영역 추출 (winning_number / bonus_number)
         win_block = re.search(r'class="winning_number"(.*?)</div>', html, re.DOTALL)
@@ -108,13 +107,11 @@ def fetch_via_naver(session: requests.Session, drw_no: int) -> Optional[Dict]:
 
 def fetch_single_draw(session: requests.Session, drw_no: int) -> Optional[Dict]:
     for attempt in range(1, MAX_RETRIES + 1):
-        # 1차: 동행복권 공식 API
         result = fetch_via_api(session, drw_no)
         if result:
             print(f"  [API 성공] 제{drw_no}회 수집 완료")
             return result
 
-        # 2차: 네이버 검색 결과 파싱
         result = fetch_via_naver(session, drw_no)
         if result:
             print(f"  [NAVER 성공] 제{drw_no}회 수집 완료 -> {result['numbers']} + {result['bonus']}")
@@ -157,7 +154,7 @@ def collect_all_history() -> List[Dict]:
 
     session = create_session()
     print(f"최신 추첨 회차를 확인 중입니다... (기존 보유 최대: 제{existing_max}회)")
-    guess = existing_max if existing_max > 0 else 1255
+    guess = existing_max if existing_max > 0 else 1256
     latest_round = find_latest_round(session, guess)
     print(f"확인된 최신 회차: 제{latest_round}회 (기존 보유: {len(data_map)}회차)")
 
