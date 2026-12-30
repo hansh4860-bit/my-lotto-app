@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 전략 센터 V4.1</title>
+  <title>AI 로또 전략 센터 V4.2</title>
   <style>
     :root {
       --primary: #A50034;
@@ -22,26 +22,28 @@
 
     /* 미니멀 프로 헤더 */
     .hero {
-      background: #ffffff;
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
       border-radius: 12px; padding: 12px 16px;
       border-left: 5px solid var(--primary);
       border-top: 1px solid var(--border);
       border-right: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      flex-wrap: wrap;
     }
     .hero-left { display: grid; gap: 2px; }
     .hero-badge {
       display: inline-flex; align-items: center; width: fit-content;
       background: var(--primary-light); color: var(--primary);
       padding: 2px 8px; border-radius: 999px;
-      font-size: 0.68rem; font-weight: 800;
+      font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em;
     }
-    .hero h1 { margin: 0; font-size: 1.18rem; letter-spacing: -0.02em; color: #0f172a; }
+    .hero h1 { margin: 0; font-size: 1.2rem; letter-spacing: -0.02em; color: #0f172a; }
     .hero-sub { font-size: 0.72rem; color: var(--muted); }
     .latest-draw-box {
       display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+      background: #f8fafc; border: 1px solid var(--border); padding: 7px 10px; border-radius: 10px;
     }
     .latest-draw-label { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
 
@@ -56,13 +58,13 @@
       border-top: 1px solid var(--border);
       border-right: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.02);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
     }
     .kpi-card.blue { border-left-color: #2563eb; }
     .kpi-card.green { border-left-color: #16a34a; }
     .kpi-card.slate { border-left-color: #334155; }
     .kpi-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
-    .kpi-value { font-size: 0.98rem; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .kpi-value { font-size: 1rem; font-weight: 800; margin-top: 2px; color: var(--text); }
     .kpi-sub { font-size: 0.66rem; color: var(--muted); margin-top: 1px; }
 
     /* 메인 대시보드 (600px 이상 2단) */
@@ -74,7 +76,7 @@
 
     .card {
       background: var(--card); border-radius: 12px; padding: 12px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03); border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035); border: 1px solid var(--border);
     }
     .card-title {
       margin: 0 0 9px; font-size: 0.9rem; font-weight: 800;
@@ -87,7 +89,9 @@
     button {
       background: var(--primary); color: #fff; border: none; border-radius: 8px;
       padding: 8px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
     }
+    button:hover { opacity: 0.92; }
     button:active { transform: scale(0.97); }
     button.secondary { background: #334155; }
     button.outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
@@ -96,10 +100,12 @@
     input[type="number"] {
       width: 74px; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
     }
+    .toggle-group { display: grid; gap: 5px; margin-top: 8px; }
     .toggle-row {
-      display: flex; align-items: center; gap: 6px; margin-top: 8px;
+      display: flex; align-items: center; gap: 6px;
       font-size: 0.74rem; color: var(--text); font-weight: 600;
       background: #f8fafc; border: 1px solid var(--border); padding: 6px 9px; border-radius: 8px;
+      cursor: pointer;
     }
     .rule-note {
       font-size: 0.7rem; color: var(--muted); line-height: 1.45;
@@ -127,7 +133,12 @@
     .b-gray   { background: radial-gradient(circle at 30% 30%, #cbd5e1, #64748b 65%, #334155); }
     .b-green  { background: radial-gradient(circle at 30% 30%, #86efac, #22c55e 65%, #15803d); }
 
-    /* 추출 결과 카드 */
+    /* 추출 결과 요약 & 카드 */
+    .coverage-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.73rem; font-weight: 700; margin-bottom: 6px;
+    }
     .game-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px; margin-top: 7px; background: #fafbfc; }
     .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; flex-wrap: wrap; font-size: 0.82rem; }
     .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 3px; font-size: 0.7rem; background: #fff; border: 1px solid var(--border); padding: 5px; border-radius: 6px; margin-top: 6px; }
@@ -192,9 +203,9 @@
     <!-- 1. 프로 헤더 + 최신 회차 3D 볼 -->
     <header class="hero">
       <div class="hero-left">
-        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.1</span>
+        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.2</span>
         <h1>AI 로또 전략 센터</h1>
-        <span class="hero-sub">GitHub Actions 무인 업데이트 · 직전 회차 자동 반영</span>
+        <span class="hero-sub">GitHub Actions 무인 업데이트 · 분산 커버링 & 자동 채점</span>
       </div>
       <div class="latest-draw-box">
         <span class="latest-draw-label" id="heroLatestLabel">최신 당첨번호 로딩 중...</span>
@@ -215,7 +226,7 @@
       <div class="kpi-card green">
         <div class="kpi-label">기본 추천 기준</div>
         <div class="kpi-value">합계 100~170</div>
-        <div class="kpi-sub">3연번 제외 · 균형 분산</div>
+        <div class="kpi-sub">1~45 전체 균형 · 3연번 제외</div>
       </div>
       <div class="kpi-card slate">
         <div class="kpi-label">내 구매 / 대기</div>
@@ -241,13 +252,19 @@
             <span>저장 회차:</span>
             <input type="number" id="targetRound" min="1" placeholder="자동" />
           </div>
-          <label class="toggle-row">
-            <input type="checkbox" id="useWinPattern" />
-            <span>🏆 내 당첨 이력(5등 이상) 평균 합계·비율 참고해 추출</span>
-          </label>
+          <div class="toggle-group">
+            <label class="toggle-row">
+              <input type="checkbox" id="useCovering" checked />
+              <span>🎯 5게임 분산 커버링 (게임 간 중복 최소화로 더 넓은 번호 확보)</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="useWinPattern" />
+              <span>🏆 내 당첨 이력(5등 이상) 평균 합계·비율 참고해 추출</span>
+            </label>
+          </div>
           <div class="rule-note">
             <strong>추출 기준(직전 회차까지 반영):</strong>
-            6개 합계 100~170 · 3개 연속 번호 제외 · 홀/짝/저/고 균형 · 숫자 간격 고름(AC 7↑) · 과거 1~3등과 5개 이상 중복 제외
+            1~45 전체 편견 없이 활용 · 6개 합계 100~170 · 3개 연속 제외 · 홀/짝/저/고 균형 · 숫자 간격 고름(AC 7↑) · 과거 1~3등과 5개 이상 중복 제외
           </div>
           <div id="results" style="margin-top:6px;">
             <p class="empty-msg"><strong>[🚀 5게임 추출]</strong>을 눌러 번호를 확인하세요.</p>
@@ -457,16 +474,29 @@
       return { maxMatch, round, hasBonus };
     }
 
+    // 생일 번호(32~45) 강제 감점 제거: 1~45 전체를 균형 있게 평가
     function scoreCombo(nums) {
       let score = 100;
-      const highCount = nums.filter(n => n >= 32).length;
-      if (highCount === 0) score -= 20;
-      else if (highCount === 1) score -= 8;
-      if (calcAC(nums) < 7) score -= 15;
+      const ac = calcAC(nums);
+      const sum = nums.reduce((a, b) => a + b, 0);
+      if (ac < 7) score -= 15;
+      if (sum < 105 || sum > 165) score -= 5;
       return Math.max(0, score);
     }
 
-    function pickOneGame(useWinPattern) {
+    function maxOverlapWithExisting(nums, existingGames) {
+      if (existingGames.length === 0) return 0;
+      const set = new Set(nums);
+      let maxO = 0;
+      for (const g of existingGames) {
+        let o = 0;
+        for (const n of g.nums) if (set.has(n)) o++;
+        if (o > maxO) maxO = o;
+      }
+      return maxO;
+    }
+
+    function pickOneGame(useWinPattern, existingGames, maxAllowedOverlap) {
       const minSum = (useWinPattern && learnedWinStats) ? Math.max(85, learnedWinStats.avgSum - 18) : 100;
       const maxSum = (useWinPattern && learnedWinStats) ? Math.min(190, learnedWinStats.avgSum + 18) : 170;
 
@@ -484,6 +514,8 @@
         if (low < 2 || low > 4) continue;
         if (has3Consecutive(nums)) continue;
         if (ac < 7) continue;
+
+        if (maxAllowedOverlap !== null && maxOverlapWithExisting(nums, existingGames) > maxAllowedOverlap) continue;
 
         const overlap = checkHistoryOverlap(nums);
         if (historyData.length > 0 && overlap.maxMatch >= 5) continue;
@@ -504,7 +536,16 @@
       const container = document.getElementById("results");
       if (lastGames.length === 0) return;
 
-      container.innerHTML = lastGames.map((g, i) => {
+      const uniqueNums = new Set();
+      lastGames.forEach(g => g.nums.forEach(n => uniqueNums.add(n)));
+      const coverageBar = `
+        <div class="coverage-bar">
+          <span>🎯 5게임 커버 번호: <strong>${uniqueNums.size}개</strong> / 45개 (${Math.round((uniqueNums.size / 45) * 100)}%)</span>
+          <span>총 ${lastGames.length * 6}슬롯</span>
+        </div>
+      `;
+
+      container.innerHTML = coverageBar + lastGames.map((g, i) => {
         const overlapText = historyData.length === 0
           ? "데이터 대기 중"
           : `역대 1~3등과 최다 ${g.overlap.maxMatch}개${g.overlap.hasBonus ? "+보너스" : ""} 일치 (제${g.overlap.round}회)`;
@@ -619,9 +660,12 @@
 
     document.getElementById("generateBtn").addEventListener("click", () => {
       const useWinPattern = document.getElementById("useWinPattern").checked;
+      const useCovering = document.getElementById("useCovering").checked;
       lastGames = [];
       for (let i = 0; i < 5; i++) {
-        const g = pickOneGame(useWinPattern);
+        let g = useCovering ? pickOneGame(useWinPattern, lastGames, 1) : pickOneGame(useWinPattern, [], null);
+        if (!g && useCovering) g = pickOneGame(useWinPattern, lastGames, 2);
+        if (!g) g = pickOneGame(useWinPattern, [], null);
         if (g) lastGames.push(g);
       }
       renderGames();
