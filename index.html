@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 전략 대시보드 V3.3</title>
+  <title>AI 로또 전략 센터 V4.0</title>
   <style>
     :root {
       --primary: #A50034;
-      --bg: #f1f5f9;
+      --primary-light: #fef2f2;
+      --bg: #f4f6f9;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
@@ -16,54 +17,67 @@
       --wait: #2563eb;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; }
-    body { margin: 0; padding: 8px; background: var(--bg); color: var(--text); min-height: 100vh; }
-    .app-wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 8px; }
+    body { margin: 0; padding: 10px; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .app-wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 10px; }
 
-    /* 히어로 배너 (슬림화) */
+    /* 미니멀 프로 헤더 */
     .hero {
-      background: linear-gradient(135deg, #A50034 0%, #6b0022 60%, #1e293b 100%);
-      color: #fff; border-radius: 12px; padding: 10px 16px;
+      background: #ffffff;
+      border-radius: 12px; padding: 12px 16px;
+      border-left: 5px solid var(--primary);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      box-shadow: 0 4px 12px rgba(165, 0, 52, 0.2); overflow: hidden;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .hero-left { display: grid; gap: 2px; }
     .hero-badge {
       display: inline-flex; align-items: center; width: fit-content;
-      background: rgba(255,255,255,0.16); padding: 2px 8px; border-radius: 999px;
-      font-size: 0.68rem; font-weight: 600;
+      background: var(--primary-light); color: var(--primary);
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 0.68rem; font-weight: 800;
     }
-    .hero h1 { margin: 0; font-size: 1.15rem; letter-spacing: -0.02em; }
-    .hero-svg { width: 72px; height: 52px; flex-shrink: 0; }
+    .hero h1 { margin: 0; font-size: 1.18rem; letter-spacing: -0.02em; color: #0f172a; }
+    .hero-sub { font-size: 0.72rem; color: var(--muted); }
+    .latest-draw-box {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+    }
+    .latest-draw-label { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
 
-    /* 상단 KPI 요약 바 (600px 이상 4열 고정) */
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    /* 상단 KPI 요약 바 */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     @media (min-width: 560px) {
-      .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
     }
     .kpi-card {
-      background: var(--card); border-radius: 10px; padding: 8px 10px;
-      border-left: 3.5px solid var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      background: var(--card); border-radius: 10px; padding: 9px 12px;
+      border-left: 3.5px solid var(--primary);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.02);
     }
     .kpi-card.blue { border-left-color: #2563eb; }
     .kpi-card.green { border-left-color: #16a34a; }
     .kpi-card.slate { border-left-color: #334155; }
     .kpi-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
-    .kpi-value { font-size: 0.96rem; font-weight: 800; margin-top: 2px; color: var(--text); }
-    .kpi-sub { font-size: 0.66rem; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-value { font-size: 0.98rem; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .kpi-sub { font-size: 0.66rem; color: var(--muted); margin-top: 1px; }
 
-    /* 메인 대시보드 (폴드7 100% 배율에서 2단 유지) */
-    .main-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    /* 메인 대시보드 (600px 이상 2단) */
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 600px) {
       .main-grid { grid-template-columns: 1.12fr 0.88fr; align-items: start; }
     }
-    .col { display: grid; gap: 8px; }
+    .col { display: grid; gap: 10px; }
 
     .card {
-      background: var(--card); border-radius: 12px; padding: 11px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); border: 1px solid var(--border);
+      background: var(--card); border-radius: 12px; padding: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03); border: 1px solid var(--border);
     }
     .card-title {
-      margin: 0 0 8px; font-size: 0.9rem; font-weight: 800;
+      margin: 0 0 9px; font-size: 0.9rem; font-weight: 800;
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
       border-bottom: 1px solid var(--border); padding-bottom: 6px;
     }
@@ -72,7 +86,7 @@
     .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     button {
       background: var(--primary); color: #fff; border: none; border-radius: 8px;
-      padding: 8px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      padding: 8px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
     }
     button:active { transform: scale(0.97); }
     button.secondary { background: #334155; }
@@ -80,31 +94,33 @@
     button.danger { background: #dc2626; }
     button.sm { padding: 4px 8px; font-size: 0.7rem; border-radius: 6px; }
     input[type="number"] {
-      width: 72px; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
+      width: 74px; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
     }
     .toggle-row {
-      display: flex; align-items: center; gap: 6px; margin-top: 7px;
+      display: flex; align-items: center; gap: 6px; margin-top: 8px;
       font-size: 0.74rem; color: var(--text); font-weight: 600;
-      background: #f8fafc; border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px;
+      background: #f8fafc; border: 1px solid var(--border); padding: 6px 9px; border-radius: 8px;
     }
     .rule-note {
       font-size: 0.7rem; color: var(--muted); line-height: 1.45;
       background: #f8fafc; border-radius: 8px; padding: 7px 9px; margin-top: 7px;
-      border-left: 3px solid #cbd5e1;
+      border-left: 3px solid var(--primary);
     }
 
     /* 3D 입체 광택 로또 볼 */
     .balls { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
     .ball {
-      width: 32px; height: 32px; border-radius: 50%; display: inline-flex;
+      width: 31px; height: 31px; border-radius: 50%; display: inline-flex;
       align-items: center; justify-content: center; font-weight: 800; color: #fff;
-      font-size: 0.84rem; text-shadow: 0 1px 2px rgba(0,0,0,0.28);
+      font-size: 0.82rem; text-shadow: 0 1px 2px rgba(0,0,0,0.28);
       box-shadow: inset -3px -4px 6px rgba(0,0,0,0.22), inset 2px 3px 5px rgba(255,255,255,0.42), 0 2px 4px rgba(0,0,0,0.14);
     }
     .ball.sm { width: 25px; height: 25px; font-size: 0.7rem; }
+    .ball.xs { width: 22px; height: 22px; font-size: 0.65rem; }
     .ball.hit { outline: 2.5px solid #16a34a; outline-offset: 1.5px; }
     .ball.bonus-hit { outline: 2.5px solid #f59e0b; outline-offset: 1.5px; }
-    .ball.dim { opacity: 0.32; }
+    .ball.dim { opacity: 0.3; }
+    .plus-sign { font-size: 0.8rem; font-weight: 800; color: var(--muted); margin: 0 2px; }
     .b-yellow { background: radial-gradient(circle at 30% 30%, #fde047, #eab308 65%, #a16207); }
     .b-blue   { background: radial-gradient(circle at 30% 30%, #93c5fd, #3b82f6 65%, #1d4ed8); }
     .b-red    { background: radial-gradient(circle at 30% 30%, #fca5a5, #ef4444 65%, #b91c1c); }
@@ -113,43 +129,59 @@
 
     /* 추출 결과 카드 */
     .game-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px; margin-top: 7px; background: #fafbfc; }
-    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; flex-wrap: wrap; font-size: 0.84rem; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 3px; font-size: 0.7rem; background: #fff; border: 1px solid var(--border); padding: 5px; border-radius: 6px; margin-top: 6px; }
-    .log { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
-    .badge { padding: 2px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; background: #fef2f2; color: var(--primary); }
+    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; flex-wrap: wrap; font-size: 0.82rem; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 3px; font-size: 0.7rem; background: #fff; border: 1px solid var(--border); padding: 5px; border-radius: 6px; margin-top: 6px; }
+    .log { font-size: 0.69rem; color: var(--muted); margin-top: 4px; }
+    .badge { padding: 2px 7px; border-radius: 999px; font-size: 0.67rem; font-weight: 700; background: var(--primary-light); color: var(--primary); }
     .badge.win { background: #f0fdf4; color: var(--ok); }
     .badge.wait { background: #eff6ff; color: var(--wait); }
     .badge.lose { background: #f1f5f9; color: #64748b; }
 
-    /* 구간별 출현 빈도 바 차트 (슬림화) */
-    .chart-bars { display: grid; gap: 4px; margin-top: 2px; }
-    .bar-row { display: grid; grid-template-columns: 48px 1fr 38px; gap: 6px; align-items: center; font-size: 0.72rem; }
-    .bar-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+    /* 오른쪽 탭 UI */
+    .tab-bar { display: flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 8px; margin-bottom: 9px; }
+    .tab-btn {
+      flex: 1; background: transparent; color: var(--muted); border: none; border-radius: 6px;
+      padding: 6px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
 
-    .hot-cold { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    /* 통계 차트 & 최근 추세 */
+    .chart-bars { display: grid; gap: 5px; }
+    .bar-row { display: grid; grid-template-columns: 50px 1fr 40px; gap: 6px; align-items: center; font-size: 0.72rem; }
+    .bar-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    .hot-cold { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px; }
     .hc-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 7px; }
     .hc-title { font-size: 0.68rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
 
+    .trend-list { display: grid; gap: 4px; margin-top: 8px; }
+    .trend-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.72rem; background: #f8fafc; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border);
+    }
+
     .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--border); }
     .purchase-row:first-of-type { border-top: none; }
-    .summary-bar { display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 6px 8px; border-radius: 6px; font-size: 0.74rem; margin-bottom: 6px; }
+    .summary-bar { display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 6px 8px; border-radius: 6px; font-size: 0.73rem; margin-bottom: 6px; }
     .win-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 7px 9px; font-size: 0.72rem; color: #166534; margin-bottom: 6px; }
     .empty-msg { margin: 0; color: var(--muted); font-size: 0.78rem; }
 
-    /* 하단 구매 배너 (슬림화) */
+    /* 하단 구매 배너 */
     .buy-banner {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #A50034 100%);
+      background: #0f172a;
       color: #fff; border-radius: 12px; padding: 10px 14px;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      border-left: 5px solid var(--primary);
     }
     .buy-link-primary {
       background: #eab308; color: #0f172a; text-decoration: none; font-weight: 800; font-size: 0.78rem;
       padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;
     }
     .buy-link-secondary {
-      background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28);
       text-decoration: none; font-weight: 700; font-size: 0.78rem;
       padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;
     }
@@ -157,42 +189,33 @@
 </head>
 <body>
   <div class="app-wrap">
-    <!-- 1. 슬림 히어로 배너 -->
+    <!-- 1. 프로 헤더 + 최신 회차 3D 볼 -->
     <header class="hero">
       <div class="hero-left">
-        <span class="hero-badge">⚡ 실시간 자동 동기화 V3.3</span>
-        <h1>🎱 AI 로또 전략 센터</h1>
+        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.0</span>
+        <h1>AI 로또 전략 센터</h1>
+        <span class="hero-sub">GitHub Actions 무인 업데이트 · 직전 회차 자동 반영</span>
       </div>
-      <svg class="hero-svg" viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <radialGradient id="g1" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#ca8a04"/></radialGradient>
-          <radialGradient id="g2" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#93c5fd"/><stop offset="100%" stop-color="#1d4ed8"/></radialGradient>
-          <radialGradient id="g3" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#15803d"/></radialGradient>
-        </defs>
-        <circle cx="30" cy="52" r="22" fill="url(#g1)"/>
-        <text x="30" y="58" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">07</text>
-        <circle cx="66" cy="28" r="24" fill="url(#g2)"/>
-        <text x="66" y="34" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">21</text>
-        <circle cx="92" cy="56" r="20" fill="url(#g3)"/>
-        <text x="92" y="62" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">45</text>
-      </svg>
+      <div class="latest-draw-box">
+        <span class="latest-draw-label" id="heroLatestLabel">최신 당첨번호 로딩 중...</span>
+        <div class="balls" id="heroLatestBalls"></div>
+      </div>
     </header>
 
     <!-- 2. 상단 KPI 요약 바 -->
     <section class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">누적 회차</div>
-        <div class="kpi-value" id="kpiTotal">로딩 중...</div>
+        <div class="kpi-label">누적 분석 회차</div>
+        <div class="kpi-value" id="kpiTotal">-</div>
       </div>
       <div class="kpi-card blue">
-        <div class="kpi-label">최신 추첨 결과</div>
-        <div class="kpi-value" id="kpiLatestRound">-</div>
-        <div class="kpi-sub" id="kpiLatestNums">-</div>
+        <div class="kpi-label">최근 10회 평균 합계</div>
+        <div class="kpi-value" id="kpiRecentSum">-</div>
       </div>
       <div class="kpi-card green">
         <div class="kpi-label">기본 추천 기준</div>
         <div class="kpi-value">합계 100~170</div>
-        <div class="kpi-sub">3개 연속 제외 · 골고루 분산</div>
+        <div class="kpi-sub">3연번 제외 · 균형 분산</div>
       </div>
       <div class="kpi-card slate">
         <div class="kpi-label">내 구매 / 대기</div>
@@ -206,7 +229,7 @@
       <div class="col">
         <div class="card">
           <h2 class="card-title">
-            <span>🚀 번호 추천 생성기</span>
+            <span>🚀 AI 번호 추천 생성기</span>
             <span id="status" style="font-size:0.7rem; font-weight:600; color:var(--muted);">⏳ 동기화 중...</span>
           </h2>
           <div class="controls">
@@ -223,8 +246,8 @@
             <span>🏆 내 당첨 이력(5등 이상) 평균 합계·비율 참고해 추출</span>
           </label>
           <div class="rule-note">
-            <strong>추출 기준(직전 회차까지 반영):</strong><br/>
-            • 6개 합계 100~170 / 3개 연속 번호 제외 / 홀·짝·저·고 균형 / 숫자 간격 골고루(7 이상) / 과거 1~3등과 5개 이상 겹치는 조합 제외
+            <strong>추출 기준(직전 회차까지 반영):</strong>
+            6개 합계 100~170 · 3개 연속 번호 제외 · 홀/짝/저/고 균형 · 숫자 간격 고름(AC 7↑) · 과거 1~3등과 5개 이상 중복 제외
           </div>
           <div id="results" style="margin-top:6px;">
             <p class="empty-msg"><strong>[🚀 5게임 추출]</strong>을 눌러 번호를 확인하세요.</p>
@@ -232,32 +255,52 @@
         </div>
       </div>
 
-      <!-- 오른쪽: 구매 내역/채점 + 출현 통계 -->
+      <!-- 오른쪽: 탭 전환 패널 (내 구매·채점 / 심층 통계) -->
       <div class="col">
         <div class="card">
-          <h2 class="card-title">
-            <span>🧾 내 구매 내역 & 자동 채점</span>
-            <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
-          </h2>
-          <div id="winPatternBox" class="win-box" style="display:none;"></div>
-          <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
-          <div id="purchaseList">
-            <p class="empty-msg">저장된 구매 내역이 없습니다.</p>
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('purchase', this)">🧾 내 구매 & 채점</button>
+            <button class="tab-btn" onclick="switchTab('stats', this)">📊 심층 통계</button>
+            <button class="tab-btn" onclick="switchTab('trend', this)">📈 최근 10회 추세</button>
           </div>
-        </div>
 
-        <div class="card">
-          <h2 class="card-title"><span>📊 역대 번호대별 출현 비중 & 핫/콜드</span></h2>
-          <div id="sectionChart" class="chart-bars"></div>
-          <div class="hot-cold">
-            <div class="hc-box">
-              <div class="hc-title">🔥 최다 TOP 5</div>
-              <div id="hotBalls" class="balls"></div>
+          <!-- 탭 1: 내 구매 & 채점 -->
+          <div id="tab-purchase" class="tab-pane active">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:0.74rem; font-weight:700; color:var(--muted);">기기별 자동 채점 내역</span>
+              <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
             </div>
-            <div class="hc-box">
-              <div class="hc-title">❄️ 최소 TOP 5</div>
-              <div id="coldBalls" class="balls"></div>
+            <div id="winPatternBox" class="win-box" style="display:none;"></div>
+            <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
+            <div id="purchaseList">
+              <p class="empty-msg">저장된 구매 내역이 없습니다.</p>
             </div>
+          </div>
+
+          <!-- 탭 2: 심층 통계 -->
+          <div id="tab-stats" class="tab-pane">
+            <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:6px;">역대 번호대별 출현 비중</div>
+            <div id="sectionChart" class="chart-bars"></div>
+            <div class="hot-cold">
+              <div class="hc-box">
+                <div class="hc-title">🔥 역대 최다 TOP 5</div>
+                <div id="hotBalls" class="balls"></div>
+              </div>
+              <div class="hc-box">
+                <div class="hc-title">❄️ 역대 최소 TOP 5</div>
+                <div id="coldBalls" class="balls"></div>
+              </div>
+            </div>
+            <div class="hc-box" style="margin-top:8px;">
+              <div class="hc-title">⏳ 최근 15회 이상 장기 미출현 번호</div>
+              <div id="missingBalls" class="balls"></div>
+            </div>
+          </div>
+
+          <!-- 탭 3: 최근 10회 추세 -->
+          <div id="tab-trend" class="tab-pane">
+            <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:4px;">최근 10회차 추첨 합계 & 홀짝 추이</div>
+            <div id="trendList" class="trend-list"></div>
           </div>
         </div>
       </div>
@@ -267,7 +310,7 @@
     <section class="buy-banner">
       <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:190px;">
         <div style="font-size:0.9rem; font-weight:800;">🎫 로또 6/45 바로 구매</div>
-        <span style="font-size:0.68rem; color:rgba(255,255,255,0.78);">토 20:00 마감 · PC모드 권장</span>
+        <span style="font-size:0.68rem; color:rgba(255,255,255,0.75);">토 20:00 마감 · PC모드 권장</span>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px;">
         <a href="https://www.dhlottery.co.kr/" target="_blank" rel="noopener noreferrer" class="buy-link-primary">🌐 동행복권 홈</a>
@@ -281,7 +324,14 @@
     let historyData = [];
     let historyMap = new Map();
     let lastGames = [];
-    let learnedWinStats = null; // 5등 이상 당첨된 내 조합들의 평균 패턴
+    let learnedWinStats = null;
+
+    window.switchTab = (name, btn) => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${name}`).classList.add("active");
+    };
 
     function ballColor(n) {
       if (n <= 10) return "b-yellow";
@@ -297,11 +347,31 @@
       if (historyData.length === 0) return;
 
       const latest = historyData[historyData.length - 1];
+      document.getElementById("heroLatestLabel").textContent = `제${latest.drwNo}회 당첨번호 (${latest.date || ""})`;
+      document.getElementById("heroLatestBalls").innerHTML =
+        latest.numbers.map(n => `<span class="ball sm ${ballColor(n)}">${n}</span>`).join("") +
+        `<span class="plus-sign">+</span><span class="ball sm ${ballColor(latest.bonus)}">${latest.bonus}</span>`;
+
       document.getElementById("kpiTotal").textContent = `${historyData.length.toLocaleString()}회차`;
-      document.getElementById("kpiLatestRound").textContent = `제${latest.drwNo}회`;
-      document.getElementById("kpiLatestNums").textContent = `${latest.numbers.join(", ")} + ${latest.bonus}`;
       const roundInput = document.getElementById("targetRound");
       if (!roundInput.value) roundInput.value = Number(latest.drwNo) + 1;
+
+      const recent10 = historyData.slice(-10).reverse();
+      const recentAvgSum = Math.round(recent10.reduce((acc, d) => acc + d.numbers.reduce((a, b) => a + b, 0), 0) / recent10.length);
+      document.getElementById("kpiRecentSum").textContent = `${recentAvgSum}`;
+
+      // 최근 10회 추세 렌더
+      document.getElementById("trendList").innerHTML = recent10.map(d => {
+        const sum = d.numbers.reduce((a, b) => a + b, 0);
+        const odd = d.numbers.filter(n => n % 2 === 1).length;
+        return `
+          <div class="trend-row">
+            <strong>제${d.drwNo}회</strong>
+            <div class="balls">${d.numbers.map(n => `<span class="ball xs ${ballColor(n)}">${n}</span>`).join("")}</div>
+            <span style="color:var(--muted);">합 ${sum} · ${odd}:${6-odd}</span>
+          </div>
+        `;
+      }).join("");
 
       const freq = Array(46).fill(0);
       const secCounts = [0, 0, 0, 0, 0];
@@ -332,6 +402,15 @@
         .map(x => `<span class="ball sm ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
       document.getElementById("coldBalls").innerHTML = ranked.slice(-5).reverse()
         .map(x => `<span class="ball sm ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
+
+      // 최근 15회 이상 장기 미출현 번호 계산
+      const recent15Set = new Set();
+      historyData.slice(-15).forEach(d => d.numbers.forEach(n => recent15Set.add(n)));
+      const missingNums = [];
+      for (let n = 1; n <= 45; n++) if (!recent15Set.has(n)) missingNums.push(n);
+      document.getElementById("missingBalls").innerHTML = missingNums.length > 0
+        ? missingNums.map(n => `<span class="ball sm ${ballColor(n)}">${n}</span>`).join("")
+        : `<span style="font-size:0.72rem; color:var(--muted);">모든 번호가 최근 15회 내 1회 이상 출현했습니다.</span>`;
     }
 
     async function autoLoadHistory() {
