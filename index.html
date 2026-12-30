@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 전략 센터 V4.2</title>
+  <title>AI 로또 전략 센터 V4.3</title>
   <style>
     :root {
       --primary: #A50034;
@@ -148,6 +148,23 @@
     .badge.wait { background: #eff6ff; color: var(--wait); }
     .badge.lose { background: #f1f5f9; color: #64748b; }
 
+    /* 수익률(ROI) & 당첨 차수 요약 */
+    .roi-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 7px;
+    }
+    .roi-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 8px; text-align: center;
+    }
+    .roi-label { font-size: 0.66rem; color: var(--muted); font-weight: 600; }
+    .roi-val { font-size: 0.88rem; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .roi-val.plus { color: var(--ok); }
+    .roi-val.minus { color: var(--primary); }
+    .win-rounds-box {
+      background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;
+      padding: 7px 9px; font-size: 0.72rem; color: #166534; margin-bottom: 6px; line-height: 1.5;
+    }
+
     /* 오른쪽 탭 UI */
     .tab-bar { display: flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 8px; margin-bottom: 9px; }
     .tab-btn {
@@ -177,7 +194,7 @@
     .purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--border); }
     .purchase-row:first-of-type { border-top: none; }
     .summary-bar { display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 6px 8px; border-radius: 6px; font-size: 0.73rem; margin-bottom: 6px; }
-    .win-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 7px 9px; font-size: 0.72rem; color: #166534; margin-bottom: 6px; }
+    .win-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 7px 9px; font-size: 0.72rem; color: #92400e; margin-bottom: 6px; }
     .empty-msg { margin: 0; color: var(--muted); font-size: 0.78rem; }
 
     /* 하단 구매 배너 */
@@ -203,9 +220,9 @@
     <!-- 1. 프로 헤더 + 최신 회차 3D 볼 -->
     <header class="hero">
       <div class="hero-left">
-        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.2</span>
+        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.3</span>
         <h1>AI 로또 전략 센터</h1>
-        <span class="hero-sub">GitHub Actions 무인 업데이트 · 분산 커버링 & 자동 채점</span>
+        <span class="hero-sub">GitHub Actions 무인 업데이트 · 분산 커버링 & 수익률(ROI) 트래커</span>
       </div>
       <div class="latest-draw-box">
         <span class="latest-draw-label" id="heroLatestLabel">최신 당첨번호 로딩 중...</span>
@@ -224,9 +241,9 @@
         <div class="kpi-value" id="kpiRecentSum">-</div>
       </div>
       <div class="kpi-card green">
-        <div class="kpi-label">기본 추천 기준</div>
-        <div class="kpi-value">합계 100~170</div>
-        <div class="kpi-sub">1~45 전체 균형 · 3연번 제외</div>
+        <div class="kpi-label">누적 회수율 (ROI)</div>
+        <div class="kpi-value" id="kpiRoi">0%</div>
+        <div class="kpi-sub" id="kpiRoiSub">투자 0원 / 당첨 0원</div>
       </div>
       <div class="kpi-card slate">
         <div class="kpi-label">내 구매 / 대기</div>
@@ -273,14 +290,30 @@
 
         <div class="card">
           <h2 class="card-title">
-            <span>🧾 내 구매 & 채점</span>
+            <span>🧾 내 구매 & 수익률(ROI) 채점</span>
             <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
           </h2>
+          <div id="roiPanel" class="roi-grid" style="display:none;">
+            <div class="roi-box">
+              <div class="roi-label">총 투자금</div>
+              <div class="roi-val" id="roiInvest">0원</div>
+            </div>
+            <div class="roi-box">
+              <div class="roi-label">누적 당첨금</div>
+              <div class="roi-val plus" id="roiPrize">0원</div>
+            </div>
+            <div class="roi-box">
+              <div class="roi-label">수익률 (ROI)</div>
+              <div class="roi-val" id="roiPercent">0%</div>
+            </div>
+          </div>
+          <div id="winRoundsBox" class="win-rounds-box" style="display:none;"></div>
           <div id="winPatternBox" class="win-box" style="display:none;"></div>
           <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
           <div id="purchaseList">
             <p class="empty-msg">저장된 구매 내역이 없습니다.</p>
           </div>
+          <div class="log" style="margin-top:6px;">* 5등(5,000원)·4등(50,000원)은 고정 당첨금 기준이며, 1~3등은 회차별 실제 금액과 다를 수 있습니다.</div>
         </div>
       </div>
 
@@ -336,6 +369,15 @@
 
   <script>
     const STORAGE_KEY = "my_lotto_purchases_v1";
+    // 등수별 기준 당첨금 (4·5등 고정, 1~3등은 기본 추정치)
+    const PRIZE_TABLE = {
+      1: 2000000000,
+      2: 50000000,
+      3: 1500000,
+      4: 50000,
+      5: 5000
+    };
+
     let historyData = [];
     let historyMap = new Map();
     let lastGames = [];
@@ -474,7 +516,6 @@
       return { maxMatch, round, hasBonus };
     }
 
-    // 생일 번호(32~45) 강제 감점 제거: 1~45 전체를 균형 있게 평가
     function scoreCombo(nums) {
       let score = 100;
       const ac = calcAC(nums);
@@ -577,35 +618,43 @@
     function savePurchases(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
 
     function evaluateGame(nums, draw) {
-      if (!draw) return { rank: 0, label: "추첨 대기", cls: "wait" };
+      if (!draw) return { rank: 0, label: "추첨 대기", cls: "wait", prize: 0 };
       const winSet = new Set(draw.numbers);
       const match = nums.filter(n => winSet.has(n)).length;
       const bonus = nums.includes(draw.bonus);
-      if (match === 6) return { rank: 1, label: "🎉 1등!", cls: "win" };
-      if (match === 5 && bonus) return { rank: 2, label: "🎉 2등!", cls: "win" };
-      if (match === 5) return { rank: 3, label: "🎉 3등!", cls: "win" };
-      if (match === 4) return { rank: 4, label: "✨ 4등", cls: "win" };
-      if (match === 3) return { rank: 5, label: "✨ 5등", cls: "win" };
-      return { rank: -1, label: `낙첨(${match}개)`, cls: "lose" };
+      if (match === 6) return { rank: 1, label: "🎉 1등!", cls: "win", prize: PRIZE_TABLE[1] };
+      if (match === 5 && bonus) return { rank: 2, label: "🎉 2등!", cls: "win", prize: PRIZE_TABLE[2] };
+      if (match === 5) return { rank: 3, label: "🎉 3등!", cls: "win", prize: PRIZE_TABLE[3] };
+      if (match === 4) return { rank: 4, label: "✨ 4등(5만)", cls: "win", prize: PRIZE_TABLE[4] };
+      if (match === 3) return { rank: 5, label: "✨ 5등(5천)", cls: "win", prize: PRIZE_TABLE[5] };
+      return { rank: -1, label: `낙첨(${match}개)`, cls: "lose", prize: 0 };
     }
 
     function renderPurchases() {
       const list = loadPurchases();
       const container = document.getElementById("purchaseList");
       const summaryEl = document.getElementById("purchaseSummary");
+      const roiPanelEl = document.getElementById("roiPanel");
+      const winRoundsBoxEl = document.getElementById("winRoundsBox");
       const winBoxEl = document.getElementById("winPatternBox");
       learnedWinStats = null;
 
       if (list.length === 0) {
         summaryEl.style.display = "none";
+        roiPanelEl.style.display = "none";
+        winRoundsBoxEl.style.display = "none";
         winBoxEl.style.display = "none";
         document.getElementById("kpiMyStats").textContent = "0 / 0";
+        document.getElementById("kpiRoi").textContent = "0%";
+        document.getElementById("kpiRoiSub").textContent = "투자 0원 / 당첨 0원";
         container.innerHTML = `<p class="empty-msg">저장된 구매 내역이 없습니다.</p>`;
         return;
       }
 
-      let total = 0, wait = 0, wins = { 1:0, 2:0, 3:0, 4:0, 5:0 };
+      let total = 0, settledGames = 0, wait = 0, totalPrize = 0;
+      let wins = { 1:0, 2:0, 3:0, 4:0, 5:0 };
       const winGames = [];
+      const winRoundMap = new Map();
 
       const html = list.map(item => {
         const draw = historyMap.get(Number(item.round));
@@ -613,11 +662,21 @@
         const rows = item.games.map(nums => {
           total++;
           const r = evaluateGame(nums, draw);
+          if (r.rank === 0) {
+            wait++;
+          } else {
+            settledGames++;
+          }
           if (r.rank >= 1) {
             wins[r.rank]++;
+            totalPrize += r.prize;
             winGames.push(nums);
-          } else if (r.rank === 0) {
-            wait++;
+            const rKey = Number(item.round);
+            if (!winRoundMap.has(rKey)) winRoundMap.set(rKey, { count: 0, prize: 0, bestRank: 5 });
+            const info = winRoundMap.get(rKey);
+            info.count++;
+            info.prize += r.prize;
+            if (r.rank < info.bestRank) info.bestRank = r.rank;
           }
           const balls = nums.map(n => {
             let ex = "";
@@ -637,6 +696,32 @@
         `;
       }).join("");
 
+      const totalInvest = total * 1000;
+      const settledInvest = settledGames * 1000;
+      const roiPct = settledInvest > 0 ? Math.round((totalPrize / settledInvest) * 100) : 0;
+
+      // 상단 KPI 및 ROI 패널 업데이트
+      document.getElementById("kpiMyStats").textContent = `${total} / ${wait}`;
+      document.getElementById("kpiRoi").textContent = `${roiPct}%`;
+      document.getElementById("kpiRoiSub").textContent = `투자 ${totalInvest.toLocaleString()}원 / 당첨 ${totalPrize.toLocaleString()}원`;
+
+      roiPanelEl.style.display = "grid";
+      document.getElementById("roiInvest").textContent = `${totalInvest.toLocaleString()}원`;
+      document.getElementById("roiPrize").textContent = `${totalPrize.toLocaleString()}원`;
+      const roiPctEl = document.getElementById("roiPercent");
+      roiPctEl.textContent = `${roiPct}%`;
+      roiPctEl.className = `roi-val ${roiPct >= 100 ? "plus" : "minus"}`;
+
+      // 당첨 차수 누적 목록 표시
+      if (winRoundMap.size > 0) {
+        const sortedRounds = Array.from(winRoundMap.entries()).sort((a, b) => b[0] - a[0]);
+        winRoundsBoxEl.style.display = "block";
+        winRoundsBoxEl.innerHTML = `<strong>🎉 누적 당첨 차수 (${sortedRounds.length}개 회차):</strong><br/>` +
+          sortedRounds.map(([rNo, info]) => `• <strong>제${rNo}회</strong>: 최고 ${info.bestRank}등 · 총 ${info.count}건 당첨 (+${info.prize.toLocaleString()}원)`).join("<br/>");
+      } else {
+        winRoundsBoxEl.style.display = "none";
+      }
+
       if (winGames.length > 0) {
         const avgSum = Math.round(winGames.reduce((acc, g) => acc + g.reduce((a, b) => a + b, 0), 0) / winGames.length);
         const avgOdd = (winGames.reduce((acc, g) => acc + g.filter(n => n % 2 === 1).length, 0) / winGames.length).toFixed(1);
@@ -647,9 +732,8 @@
         winBoxEl.style.display = "none";
       }
 
-      document.getElementById("kpiMyStats").textContent = `${total} / ${wait}`;
       summaryEl.style.display = "flex";
-      summaryEl.innerHTML = `<span>총 ${total}게임 (${(total*1000).toLocaleString()}원)</span><span>당첨: 1(${wins[1]}) 2(${wins[2]}) 3(${wins[3]}) 4(${wins[4]}) 5(${wins[5]})</span>`;
+      summaryEl.innerHTML = `<span>총 ${total}게임 (추첨완료 ${settledGames}게임)</span><span>당첨: 1(${wins[1]}) 2(${wins[2]}) 3(${wins[3]}) 4(${wins[4]}) 5(${wins[5]})</span>`;
       container.innerHTML = html;
     }
 
