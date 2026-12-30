@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 from typing import Dict, List, Optional
 import requests
@@ -7,7 +8,8 @@ import urllib3
 
 DATA_FILE = "lotto_history.json"
 API_URL = "https://www.dhlottery.co.kr/common.do?method=getLottoNumber&drwNo={}"
-REQUEST_DELAY_SEC = 0.1
+WEB_URL = "https://www.dhlottery.co.kr/gameResult.do?method=byWin&drwNo={}"
+REQUEST_DELAY_SEC = 0.2
 SAVE_INTERVAL = 50
 MAX_RETRIES = 3
 VERIFY_SSL = True
@@ -24,60 +26,101 @@ def create_session() -> requests.Session:
             "AppleWebKit/537.36 (KHTML, like Gecko) "
             "Chrome/131.0.0.0 Safari/537.36"
         ),
-        "Accept": "application/json, text/javascript, */*; q=0.01",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json,*/*;q=0.8",
         "Accept-Language": "ko-KR,ko;q=0.9,en-US;q=0.8",
         "Referer": "https://www.dhlottery.co.kr/gameResult.do?method=byWin",
-        "X-Requested-With": "XMLHttpRequest",
     })
     return session
 
 
-def fetch_single_draw(session: requests.Session, drw_no: int) -> Optional[Dict]:
+def fetch_via_api(session: requests.Session, drw_no: int) -> Optional[Dict]:
+    """1차 시도: 동행복권 공식 JSON API 호출"""
     url = API_URL.format(drw_no)
-    for attempt in range(1, MAX_RETRIES + 1):
-        try:
-            res = session.get(url, timeout=10, verify=VERIFY_SSL)
-            res.raise_for_status()
-
-            content_type = res.headers.get("Content-Type", "")
-            text = res.text.strip()
-
-            # HTML 응답 수신 시 무한 루프 대신 원인 즉시 출력 후 중단
-            if "json" not in content_type.lower() and not text.startswith("{"):
-                raise RuntimeError(
-                    f"[응답 형식 오류] 제{drw_no}회에서 JSON 대신 HTML이 반환되었습니다.\n"
-                    f"  - Content-Type: {content_type}\n"
-                    f"  - 응답 앞부분:\n{text[:300]}"
-                )
-
-            data = json.loads(text)
-            if data.get("returnValue") == "success":
-                nums = sorted([
-                    int(data["drwtNo1"]), int(data["drwtNo2"]), int(data["drwtNo3"]),
-                    int(data["drwtNo4"]), int(data["drwtNo5"]), int(data["drwtNo6"]),
-                ])
-                return {
-                    "drwNo": int(data["drwNo"]),
-                    "date": data["drwNoDate"],
-                    "numbers": nums,
-                    "bonus": int(data["bnusNo"]),
-                }
-
-            print(f"  [알림] 제{drw_no}회 API 응답 returnValue={data.get('returnValue')}")
+    try:
+        res = session.get(url, timeout=10, verify=VERIFY_SSL)
+        res.raise_for_status()
+        text = res.text.strip()
+        if not text.startswith("{"):
+            print(f"  [API 스킵] 제{drw_no}회: JSON이 아닌 HTML 응답 반환 (해외 IP 차단 가능성)")
             return None
 
-        except requests.exceptions.SSLError as e:
-            raise RuntimeError(
-                f"[SSL 오류] TLS 인증서 검증 실패. 개인망/핫스팟을 이용하거나 "
-                f"VERIFY_SSL = False 설정 후 재시도하십시오.\n상세: {e}"
-            )
-        except RuntimeError:
-            raise
-        except Exception as e:
-            if attempt == MAX_RETRIES:
-                print(f"  [경고] 제{drw_no}회 조회 실패 (건너뜀): {e}")
-                return None
+        data = json.loads(text)
+        if data.get("returnValue") == "success":
+            nums = sorted([
+                int(data["drwtNo1"]), int(data["drwtNo2"]), int(data["drwtNo3"]),
+                int(data["drwtNo4"]), int(data["drwtNo5"]), int(data["drwtNo6"]),
+            ])
+            return {
+                "drwNo": int(data["drwNo"]),
+                "date": data["drwNoDate"],
+                "numbers": nums,
+                "bonus": int(data["bnusNo"]),
+            }
+        print(f"  [API 알림] 제{drw_no}회: returnValue={data.get('returnValue')}")
+        return None
+    except Exception as e:
+        print(f"  [API 경고] 제{drw_no}회 실패: {e}")
+        return None
+
+
+def fetch_via_web_html(session: requests.Session, drw_no: int) -> Optional[Dict]:
+    """2차 시도: 동행복권 당첨결과 웹페이지 HTML에서 직접 정규식 파싱 (BeautifulSoup 불필요)"""
+    url = WEB_URL.format(drw_no)
+    try:
+        res = session.get(url, timeout=10, verify=VERIFY_SSL)
+        res.raise_for_status()
+        html = res.text
+
+        # 해당 회차 번호가 페이지 제목/본문에 실제로 존재하는지 검증
+        round_match = re.search(r"<strong>(\d+)회</strong>", html)
+        if not round_match or int(round_match.group(1)) != drw_no:
+            return None
+
+        # 추첨일 추출: (2026년 12월 26일 추첨)
+        date_match = re.search(r"\((\d{4})년\s*(\d{2})월\s*(\d{2})일\s*추첨\)", html)
+        if date_match:
+            draw_date = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}"
+        else:
+            draw_date = ""
+
+        # 당첨번호 6개 + 보너스번호 1개 추출
+        win_block = re.search(r'class="num win"(.*?)</div>', html, re.DOTALL)
+        bonus_block = re.search(r'class="num bonus"(.*?)</div>', html, re.DOTALL)
+        if not win_block or not bonus_block:
+            return None
+
+        win_nums = [int(n) for n in re.findall(r'ball_645[^>]*>(\d+)</span>', win_block.group(1))]
+        bonus_nums = [int(n) for n in re.findall(r'ball_645[^>]*>(\d+)</span>', bonus_block.group(1))]
+
+        if len(win_nums) == 6 and len(bonus_nums) == 1:
+            return {
+                "drwNo": drw_no,
+                "date": draw_date,
+                "numbers": sorted(win_nums),
+                "bonus": bonus_nums[0],
+            }
+        return None
+    except Exception as e:
+        print(f"  [WEB 경고] 제{drw_no}회 HTML 파싱 실패: {e}")
+        return None
+
+
+def fetch_single_draw(session: requests.Session, drw_no: int) -> Optional[Dict]:
+    for attempt in range(1, MAX_RETRIES + 1):
+        # 1차: JSON API
+        result = fetch_via_api(session, drw_no)
+        if result:
+            return result
+
+        # 2차: 웹페이지 HTML 직접 파싱
+        result = fetch_via_web_html(session, drw_no)
+        if result:
+            print(f"  [WEB 성공] 제{drw_no}회 HTML 파싱으로 수집 완료")
+            return result
+
+        if attempt < MAX_RETRIES:
             time.sleep(0.5 * attempt)
+
     return None
 
 
@@ -103,9 +146,6 @@ def find_latest_round(session: requests.Session, start_guess: int) -> int:
     while fetch_single_draw(session, curr + 1) is not None:
         curr += 1
         time.sleep(REQUEST_DELAY_SEC)
-    while curr > 1 and fetch_single_draw(session, curr) is None:
-        curr -= 1
-        time.sleep(REQUEST_DELAY_SEC)
     return curr
 
 
@@ -119,8 +159,8 @@ def collect_all_history() -> List[Dict]:
     except Exception as e:
         print(f"[참고] 세션 쿠키 선방문 경고: {e}")
 
-    print("최신 추첨 회차를 확인 중입니다...")
-    guess = existing_max if existing_max > 0 else 1250
+    print(f"최신 추첨 회차를 확인 중입니다... (기존 보유 최대: 제{existing_max}회)")
+    guess = existing_max if existing_max > 0 else 1256
     latest_round = find_latest_round(session, guess)
     print(f"확인된 최신 회차: 제{latest_round}회 (기존 보유: {len(data_map)}회차)")
 
@@ -144,7 +184,4 @@ def collect_all_history() -> List[Dict]:
 
 
 if __name__ == "__main__":
-    try:
-        collect_all_history()
-    except RuntimeError as err:
-        print(err)
+    collect_all_history()
