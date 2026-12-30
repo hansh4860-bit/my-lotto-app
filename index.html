@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 로또 전략 센터 V4.0</title>
+  <title>AI 로또 전략 센터 V4.1</title>
   <style>
     :root {
       --primary: #A50034;
@@ -192,7 +192,7 @@
     <!-- 1. 프로 헤더 + 최신 회차 3D 볼 -->
     <header class="hero">
       <div class="hero-left">
-        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.0</span>
+        <span class="hero-badge">⚡ REAL-TIME ANALYTICS V4.1</span>
         <h1>AI 로또 전략 센터</h1>
         <span class="hero-sub">GitHub Actions 무인 업데이트 · 직전 회차 자동 반영</span>
       </div>
@@ -225,7 +225,7 @@
 
     <!-- 3. 메인 2단 대시보드 -->
     <div class="main-grid">
-      <!-- 왼쪽: 전략 조합 생성기 -->
+      <!-- 왼쪽: AI 번호 추천 생성기 + 내 구매 & 채점 -->
       <div class="col">
         <div class="card">
           <h2 class="card-title">
@@ -253,32 +253,30 @@
             <p class="empty-msg"><strong>[🚀 5게임 추출]</strong>을 눌러 번호를 확인하세요.</p>
           </div>
         </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>🧾 내 구매 & 채점</span>
+            <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
+          </h2>
+          <div id="winPatternBox" class="win-box" style="display:none;"></div>
+          <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
+          <div id="purchaseList">
+            <p class="empty-msg">저장된 구매 내역이 없습니다.</p>
+          </div>
+        </div>
       </div>
 
-      <!-- 오른쪽: 탭 전환 패널 (내 구매·채점 / 심층 통계) -->
+      <!-- 오른쪽: 탭 전환 패널 (심층 통계 / 최근 10회 추세) -->
       <div class="col">
         <div class="card">
           <div class="tab-bar">
-            <button class="tab-btn active" onclick="switchTab('purchase', this)">🧾 내 구매 & 채점</button>
-            <button class="tab-btn" onclick="switchTab('stats', this)">📊 심층 통계</button>
+            <button class="tab-btn active" onclick="switchTab('stats', this)">📊 심층 통계</button>
             <button class="tab-btn" onclick="switchTab('trend', this)">📈 최근 10회 추세</button>
           </div>
 
-          <!-- 탭 1: 내 구매 & 채점 -->
-          <div id="tab-purchase" class="tab-pane active">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <span style="font-size:0.74rem; font-weight:700; color:var(--muted);">기기별 자동 채점 내역</span>
-              <button id="clearPurchasesBtn" class="danger sm">전체 삭제</button>
-            </div>
-            <div id="winPatternBox" class="win-box" style="display:none;"></div>
-            <div id="purchaseSummary" class="summary-bar" style="display:none;"></div>
-            <div id="purchaseList">
-              <p class="empty-msg">저장된 구매 내역이 없습니다.</p>
-            </div>
-          </div>
-
-          <!-- 탭 2: 심층 통계 -->
-          <div id="tab-stats" class="tab-pane">
+          <!-- 탭 1: 심층 통계 -->
+          <div id="tab-stats" class="tab-pane active">
             <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:6px;">역대 번호대별 출현 비중</div>
             <div id="sectionChart" class="chart-bars"></div>
             <div class="hot-cold">
@@ -297,7 +295,7 @@
             </div>
           </div>
 
-          <!-- 탭 3: 최근 10회 추세 -->
+          <!-- 탭 2: 최근 10회 추세 -->
           <div id="tab-trend" class="tab-pane">
             <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:4px;">최근 10회차 추첨 합계 & 홀짝 추이</div>
             <div id="trendList" class="trend-list"></div>
@@ -360,7 +358,6 @@
       const recentAvgSum = Math.round(recent10.reduce((acc, d) => acc + d.numbers.reduce((a, b) => a + b, 0), 0) / recent10.length);
       document.getElementById("kpiRecentSum").textContent = `${recentAvgSum}`;
 
-      // 최근 10회 추세 렌더
       document.getElementById("trendList").innerHTML = recent10.map(d => {
         const sum = d.numbers.reduce((a, b) => a + b, 0);
         const odd = d.numbers.filter(n => n % 2 === 1).length;
@@ -403,7 +400,6 @@
       document.getElementById("coldBalls").innerHTML = ranked.slice(-5).reverse()
         .map(x => `<span class="ball sm ${ballColor(x.n)}" title="${x.c}회">${x.n}</span>`).join("");
 
-      // 최근 15회 이상 장기 미출현 번호 계산
       const recent15Set = new Set();
       historyData.slice(-15).forEach(d => d.numbers.forEach(n => recent15Set.add(n)));
       const missingNums = [];
@@ -605,7 +601,7 @@
         const avgOdd = (winGames.reduce((acc, g) => acc + g.filter(n => n % 2 === 1).length, 0) / winGames.length).toFixed(1);
         learnedWinStats = { count: winGames.length, avgSum, avgOdd };
         winBoxEl.style.display = "block";
-        winBoxEl.innerHTML = `<strong>🏆 기억된 당첨 조합 패턴 (${winGames.length}건):</strong> 평균 합계 <strong>${avgSum}</strong> · 평균 홀수 <strong>${avgOdd}개</strong> (왼쪽 체크박스로 참고 추출 가능)`;
+        winBoxEl.innerHTML = `<strong>🏆 기억된 당첨 조합 패턴 (${winGames.length}건):</strong> 평균 합계 <strong>${avgSum}</strong> · 평균 홀수 <strong>${avgOdd}개</strong> (위쪽 체크박스로 참고 추출 가능)`;
       } else {
         winBoxEl.style.display = "none";
       }
